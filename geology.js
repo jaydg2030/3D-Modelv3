@@ -111,14 +111,27 @@ export function buildGeology(scene) {
 
   // Oceanic crust: thin basalt cap riding the whole top of the slab,
   // drawn slightly proud of it so both layers stay visible without flicker.
+  // A faint stripe pattern lets the eye see the plate creeping down-dip
+  // during the locked stage (the texture scrolls with the creep).
+  const texCanvas = document.createElement('canvas');
+  texCanvas.width = texCanvas.height = 64;
+  const tctx = texCanvas.getContext('2d');
+  tctx.fillStyle = '#ffffff';
+  tctx.fillRect(0, 0, 64, 64);
+  tctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  tctx.fillRect(0, 0, 22, 64);
+  const crustTex = new THREE.CanvasTexture(texCanvas);
+  crustTex.wrapS = crustTex.wrapT = THREE.RepeatWrapping;
+  crustTex.repeat.set(1 / 6, 1 / 6);
   const ocRing = [...slabTopS, ...slabTopS.map(([x, y]) => [x, y - 0.5]).reverse()];
   g.oceanicCrust = blockFromRing(ocRing, mat(COL.oceanicCrust, {
-    emissive: COL.oceanicCrust, emissiveIntensity: 0.45,
+    emissive: COL.oceanicCrust, emissiveIntensity: 0.45, map: crustTex,
   }));
   g.oceanicCrust.scale.z = 1.006;
   g.oceanicCrust.position.y = 0.05;
   scene.add(g.oceanicCrust);
   g.ocMap = surfaceMap(g.oceanicCrust, slabTopS);
+  g.crustTex = crustTex;
   g.oceanicCrust.userData.infoKey = 'oc crust';
 
   g.ovp = blockFromRing(ovpRing, mat(COL.contCrust));

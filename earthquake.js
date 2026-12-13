@@ -2,15 +2,26 @@ import { TL, SLAB_TOP_PTS } from './config.js';
 import { seafloorDisp, seafloorDispX, frontFactor, smoothstep } from './deform.js';
 import { interpY } from './interp.js';
 
-// Elastic-strain profile of the overriding plate: the plate surface bows
-// UPWARD over the locked fault (compression storing elastic strain). It
-// never angles down — the leading edge simply holds still against the
-// locked fault while the rest of the margin keeps converging. load runs
-// 0 (nothing stored) to 1 (fully loaded, ready to snap). Reused by the
-// locked stage to build the strain and by the rupture stage to release it
-// smoothly, so the motion never jumps between the two stages.
+// Elastic-strain profile of the overriding plate, the "ruler pushed against
+// a table edge": the leading edge near the trench is pressed DOWN by the
+// subducting slab while the land farther inland bows UPWARD, storing
+// elastic strain. load runs 0 (nothing stored) to 1 (fully loaded, ready
+// to snap). Reused by the locked stage to build the strain and by the
+// rupture stage to release it smoothly, so the motion never jumps between
+// the two stages.
 export function lockedStrain(x, load) {
-  return 0.42 * load * Math.exp(-((x + 34) ** 2) / (2 * 11 * 11));
+  const up = 0.42 * load * Math.exp(-((x + 34) ** 2) / (2 * 11 * 11));
+  const down = -0.85 * load * Math.exp(-((x + 15) ** 2) / (2 * 6.5 * 6.5));
+  return up + down;
+}
+
+// Visible down-dip creep of the subducting plate during the locked stage.
+// Real creep is 8.3–8.5 cm/yr — invisible at model scale — so the slab
+// crawls a short distance down-dip and eases back, twice per stage. Zero
+// at load 0 and 1, so the rupture stage inherits no offset to snap back.
+const CREEP = { x: -0.8, y: -0.3 }; // down-dip unit direction, scaled
+export function creepDist(load) {
+  return 0.8 * (0.5 - 0.5 * Math.cos(2 * Math.PI * load * 2));
 }
 
 // Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END).
@@ -29,6 +40,14 @@ export function tickLocked(g, t) {
   });
   pos.needsUpdate = true;
   g.ovp.geometry.computeVertexNormals();
+
+  // The Pacific plate visibly creeps down-dip (subduction in progress)
+  // and its stripe texture scrolls toward the trench, so the stage no
+  // longer looks frozen while the fault is locked.
+  const c = creepDist(load);
+  g.slab.position.set(CREEP.x * c, CREEP.y * c, 0);
+  g.oceanicCrust.position.set(CREEP.x * c, CREEP.y * c + 0.05, 0);
+  if (g.crustTex) g.crustTex.offset.x = (load * 6) % 1;
 
   // Orange strain meter rises over the coast as elastic strain accumulates.
   g.strainMeter.visible = true;
@@ -147,6 +166,8 @@ export function resetPlates(g) {
   g.strainMeter.visible = false;
   g.flood.material.opacity = 0;
   g.markers.forEach(m => (m.visible = false));
+  g.slab.position.set(0, 0, 0);
+  g.oceanicCrust.position.set(0, 0.05, 0);
   const pos = g.water.geometry.attributes.position;
   g.waterMap.indices.forEach(vi => pos.setY(vi, 0.2));
   pos.needsUpdate = true;
