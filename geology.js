@@ -237,7 +237,7 @@ export function buildGeology(scene) {
   sizeLabel(arrowLabel, 22);
   arrowLabel.position.set(40, 2.2, -20);
   scene.add(arrowLabel);
-  g.labelGroup.add(arrowLabel);
+  g.arrowLabel = arrowLabel;
 
   // Hypocenter marker
   g.hypocenter = new THREE.Mesh(
@@ -334,6 +334,7 @@ export function buildGeology(scene) {
     g.labelGroup.add(s);
   }
   scene.add(g.labelGroup);
+  g.labelGroup.add(g.arrowLabel);
 
   g.ovp.userData.infoKey = 'okhotsk';
   g.wedge.userData.infoKey = 'wedge';
