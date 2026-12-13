@@ -16,7 +16,7 @@ const sim = {
   playing: false,
   speed: 12,
   wavesOn: true,
-  subductionOn: false,
+  subductionOn: true,
   slipBase: 1.0,
   onScrub: null,
   onPick: null,
@@ -31,10 +31,7 @@ const sim = {
   setLayer(name, on) {
     if (name === 'waves') {
       this.wavesOn = on;
-      if (!on) {
-        g.rings.forEach(r => (r.visible = false));
-        g.shell.visible = false;
-      }
+      if (!on) g.shell.visible = false;
       return;
     }
     const target = {
@@ -51,6 +48,7 @@ const sim = {
   setSubduction(on) {
     this.subductionOn = on;
     sub.showSubduction(on);
+    if (on && this.t < 2) this.setT(2); // ensure a frame renders the layer
   },
   applyFrame() {
     const t = this.t, slip = this.slipBase;

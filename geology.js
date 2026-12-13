@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { COL, Z_HALF, SLAB_TOP_PTS } from './config.js';
+import { COL, Z_HALF, SLAB_TOP_PTS, OVP_TOP } from './config.js';
+import { interpY } from './interp.js';
 import { makeLabel, sizeLabel } from './labels.js';
 
 function shapeFromRing(pts) {
@@ -51,62 +52,91 @@ const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({
   color, roughness: 0.85, metalness: 0.05, ...opts,
 });
 
-const slabTop = SLAB_TOP_PTS.map(p => p.slice());
-const slabBottom = slabTop.map(([x, y]) => [x, y - 7]);
-const slabRing = [...slabTop, ...slabBottom.slice().reverse()];
+const slabTopS = sampleList(SLAB_TOP_PTS, 2); // dense top surface incl. real vertices
+const slabBottomS = slabTopS.map(([x, y]) => [x, y - 7]);
+const slabRing = [...slabTopS, ...slabBottomS.slice().reverse()];
 
-const ovpTop = [
-  [-52, 1.6], [-46, 1.4], [-40, 1.1], [-34, 0.7], [-28, 0.35], [-24, 0.15],
-  [-20, 0.0], [-16, -1.2], [-12, -2.7], [-8, -4.5], [-4, -6.5], [-2, -7.6], [0, -8.4],
-];
-const ovpBottom = [[0, -8.4], [-6, -12], [-12, -15], [-24, -16], [-38, -16], [-52, -16]];
-const ovpRing = [...sampleList(ovpTop, 1.5), ...ovpBottom.slice(1).reverse()];
+const ovpTopS = sampleList(OVP_TOP, 1.5);
+// Bottom of the overriding plate rides a fixed height above the slab top
+// (the plate interface) until the slab is deeper than the plate bottom,
+// then flattens. Near the trench it tapers into the slab top so the two
+// plates meet at the trench exactly like the real plate contact.
+const ovpBottomS = [];
+for (let x = 0; x >= -64; x -= 2) {
+  const b = Math.max(interpY(SLAB_TOP_PTS, x) + 0.85, -18.4);
+  ovpBottomS.push([x, Math.min(b, interpY(OVP_TOP, x) - 0.3)]);
+}
+const ovpRing = [...ovpTopS, ...ovpBottomS];
 
+// Mantle wedge: solid hot rock filling the gap between the descending slab
+// and the overriding plate (NOT a magma cavity). Its top tucks slightly up
+// inside the overriding plate so no void opens between the two solids.
 const wedgeRing = [
-  ...SLAB_TOP_PTS.filter(p => p[0] <= 0),
-  [-35, -17], [-28, -16.5], [-16, -15.5], [-8, -13.2],
+  ...sampleList(SLAB_TOP_PTS.filter(p => p[0] <= -6), 1.5),
+  ...ovpBottomS.filter(([x]) => x <= -6).map(([x, y]) => [x, y + 0.1]),
 ];
 
-// sits exactly under the slab, so the two layers no longer overlap and flicker
-const asthRing = [[-52, -44], [-52, -16], [-35, -17], ...slabBottom.slice().reverse(), [62, -44]];
+// Asthenosphere fills everything below the slab bottom (its top follows the
+// slab exactly, offset slightly so the faces never coincide and flicker).
+const asthRing = [
+  ...slabBottomS.map(([x, y]) => [x, y - 0.01]).reverse(),
+  [-64, -70], [72, -70],
+];
 
-const waterTop = sampleList([[-20, 0.2], [62, 0.2]], 2);
-const waterBottom = [[62, -4.9], [44, -5.0], [30, -5.3], [18, -6.1], [9, -7.1], [3, -7.9], [0, -8.3], [-4, -9.2], [-8, -4.4], [-12, -2.6], [-16, -1.1], [-20, 0.1]];
-const waterRing = [...waterTop, ...waterBottom.reverse()];
+const COAST_X = -25; // where the overriding plate surface crosses sea level
+const waterTopS = sampleList([[COAST_X, 0.2], [72, 0.2]], 2);
+const waterBottomS = [];
+for (let x = 72; x > 0; x -= 2) waterBottomS.push([x, interpY(SLAB_TOP_PTS, x) - 0.08]);
+for (let x = 0; x >= COAST_X; x -= 2) waterBottomS.push([x, interpY(OVP_TOP, x) - 0.08]);
+waterBottomS.push([COAST_X, 0.19]);
+const waterRing = [...waterTopS, ...waterBottomS];
 
-const faultPts = slabTop.filter(p => p[0] <= 2 && p[0] >= -33);
+const faultPts = SLAB_TOP_PTS.filter(p => p[0] <= 2 && p[0] >= -33);
 
 export function buildGeology(scene) {
   const g = {};
 
   g.asth = blockFromRing(asthRing, mat(COL.asth, { roughness: 1 }));
+  g.asth.receiveShadow = true;
   scene.add(g.asth);
 
   g.wedge = blockFromRing(wedgeRing, mat(COL.wedge, { roughness: 0.95 }));
+  g.wedge.receiveShadow = true;
   scene.add(g.wedge);
 
+  // The descending Pacific plate as ONE continuous body from the deep ocean
+  // to the model's landward edge — it never detaches or ends mid-mantle.
   g.slab = blockFromRing(slabRing, mat(COL.slab));
+  g.slab.castShadow = true;
+  g.slab.receiveShadow = true;
   scene.add(g.slab);
-  g.slabMap = surfaceMap(g.slab, sampleList(slabTop, 2));
+  g.slabMap = surfaceMap(g.slab, slabTopS);
+  g.slab.userData.infoKey = 'lith';
 
-  const ocTop = sampleList(slabTop.filter(p => p[0] >= 1), 2);
-  const ocRing = [...ocTop, ...ocTop.map(([x, y]) => [x, y - 0.9]).reverse()];
+  // Oceanic crust: thin basalt cap riding the whole top of the slab,
+  // drawn slightly proud of it so both layers stay visible without flicker.
+  const ocRing = [...slabTopS, ...slabTopS.map(([x, y]) => [x, y - 0.5]).reverse()];
   g.oceanicCrust = blockFromRing(ocRing, mat(COL.oceanicCrust));
   g.oceanicCrust.scale.z = 1.006;
-  g.oceanicCrust.position.y = 0.04;
+  g.oceanicCrust.position.y = 0.05;
   scene.add(g.oceanicCrust);
+  g.oceanicCrust.userData.infoKey = 'oc crust';
 
   g.ovp = blockFromRing(ovpRing, mat(COL.contCrust));
+  g.ovp.castShadow = true;
+  g.ovp.receiveShadow = true;
   scene.add(g.ovp);
-  g.ovpMap = surfaceMap(g.ovp, sampleList(ovpTop, 1.5));
+  g.ovpMap = surfaceMap(g.ovp, ovpTopS);
 
+  // THE one ocean body: from the shoreline to the model edge, floored by the
+  // Pacific seafloor seaward of the trench and the overriding slope landward.
   const waterMat = new THREE.MeshPhysicalMaterial({
-    color: COL.oceanWater, transparent: true, opacity: 0.62,
-    roughness: 0.25, side: THREE.DoubleSide,
+    color: COL.oceanWater, transparent: true, opacity: 0.55,
+    roughness: 0.22, side: THREE.DoubleSide,
   });
   g.water = blockFromRing(waterRing, waterMat);
   scene.add(g.water);
-  g.waterMap = surfaceMap(g.water, waterTop);
+  g.waterMap = surfaceMap(g.water, waterTopS);
 
   // Megathrust fault ribbon with vertex colors (green = locked, orange = ruptured)
   const fgeo = new THREE.BufferGeometry();
@@ -143,24 +173,27 @@ export function buildGeology(scene) {
   const springGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(springPts), 120, 0.22, 6, false);
   for (const z of [-14, 0, 14]) {
     const spring = new THREE.Mesh(springGeo, springMat);
-    spring.position.set(-8, -10.7 + 0.9, z);
+    spring.position.set(-8, -9.9, z);
     spring.rotation.z = Math.PI / 2;
     spring.renderOrder = 3;
     scene.add(spring);
     g.springs.push(spring);
   }
 
-  // Convergence arrows riding the slab toward the trench
+  // Convergence arrows riding the slab toward the trench, tilted to follow
+  // the local dip so plate motion reads as "diving under Japan".
   g.arrows = [];
   const arrowGeo = new THREE.ConeGeometry(0.55, 1.6, 10);
-  arrowGeo.rotateZ(-Math.PI / 2);
+  arrowGeo.rotateZ(Math.PI / 2); // tip points -x (toward the trench)
   const arrowMat = new THREE.MeshStandardMaterial({ color: 0x8fd0ff, roughness: 0.3 });
   for (let i = 0; i < 7; i++) {
     const a = new THREE.Mesh(arrowGeo, arrowMat);
     a.userData.t0 = i * 3.4;
-    const [x, y] = slabTop[Math.min(6 + i, slabTop.length - 1)];
-    a.position.set(x, y + 1.2, (i % 3 - 1) * 14);
+    const x = SLAB_TOP_PTS[Math.min(4 + i, SLAB_TOP_PTS.length - 1)][0];
     a.userData.homeX = x;
+    const dy = interpY(SLAB_TOP_PTS, x) - interpY(SLAB_TOP_PTS, x - 2);
+    a.rotation.z = Math.atan2(dy, 2);
+    a.position.set(x, interpY(SLAB_TOP_PTS, x) + 1.2, (i % 3 - 1) * 14);
     scene.add(a);
     g.arrows.push(a);
   }
@@ -170,22 +203,12 @@ export function buildGeology(scene) {
     new THREE.SphereGeometry(0.9, 20, 20),
     new THREE.MeshBasicMaterial({ color: 0xff3b30 })
   );
-  g.hypocenter.position.set(-10, -12.4, 0);
+  g.hypocenter.position.set(-10, -12.6, 0);
   g.hypocenter.visible = false;
   g.hypocenter.userData.infoKey = 'hypocenter';
   scene.add(g.hypocenter);
 
-  // Seismic wave rings on the ocean surface + underground shell
-  g.rings = [];
-  for (let i = 0; i < 4; i++) {
-    const r = new THREE.Mesh(new THREE.RingGeometry(1, 1.35, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-    r.rotation.x = -Math.PI / 2;
-    r.position.y = 0.35;
-    r.visible = false;
-    scene.add(r);
-    g.rings.push(r);
-  }
+  // Seismic waves: expanding wireframe shell from the hypocenter
   g.shell = new THREE.Mesh(
     new THREE.SphereGeometry(1, 24, 16),
     new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.25, wireframe: true })
@@ -194,7 +217,7 @@ export function buildGeology(scene) {
   g.shell.visible = false;
   scene.add(g.shell);
 
-  // Coastal city
+  // Coastal city (buildings sit on the actual plate surface)
   const city = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.6 }), 40);
@@ -204,10 +227,11 @@ export function buildGeology(scene) {
     const z = -16 + Math.random() * 32;
     const h = 0.6 + Math.random() * 1.8;
     m4.makeScale(0.9 + Math.random() * 0.6, h, 0.9 + Math.random() * 0.6);
-    const ground = x < -40 ? 1.1 : x < -28 ? 0.45 : 0.1;
-    m4.setPosition(x, ground + h / 2, z);
+    const ground = interpY(OVP_TOP, x);
+    m4.setPosition(x, ground + h / 2 + 0.05, z);
     city.setMatrixAt(i, m4);
   }
+  city.castShadow = true;
   g.city = city;
   scene.add(city);
 
@@ -253,12 +277,12 @@ export function buildGeology(scene) {
     ['Pacific Plate', [48, 1.5, 0], 26, 'pacific'],
     ['Okhotsk Plate (overriding)', [-40, 7, 0], 26, 'okhotsk'],
     ['Japan Trench', [0, 8, 0], 22, 'trench'],
-    ['Oceanic crust', [30, -8, 28], 20, 'oc crust'],
-    ['Oceanic lithosphere', [46, -15, 28], 22, 'lith'],
+    ['Oceanic crust', [36, -2, 28], 20, 'oc crust'],
+    ['Oceanic lithosphere', [52, -9, 28], 22, 'lith'],
     ['Continental crust', [-40, -6, 28], 20, 'cont'],
-    ['Mantle wedge', [-20, -18, 28], 20, 'wedge'],
+    ['Mantle wedge (solid rock)', [-30, -21, 28], 20, 'wedge'],
     ['Asthenosphere (hot, slow-flowing solid rock)', [6, -37, 28], 22, 'asth'],
-    ['Megathrust fault (locked zone)', [-6, -12, 28], 20, 'fault'],
+    ['Megathrust fault (locked zone)', [-6, -9, 28], 20, 'fault'],
   ];
   for (const [text, pos, w, key] of defs) {
     const s = makeLabel(text, { fontSize: 40 });
@@ -269,12 +293,10 @@ export function buildGeology(scene) {
   }
   scene.add(g.labelGroup);
 
-  g.slab.userData.infoKey = 'pacific';
   g.ovp.userData.infoKey = 'okhotsk';
   g.wedge.userData.infoKey = 'wedge';
   g.asth.userData.infoKey = 'asth';
   g.water.userData.infoKey = 'trench';
-  g.oceanicCrust.userData.infoKey = 'oc crust';
 
   g.faultPts = faultPts;
   return g;

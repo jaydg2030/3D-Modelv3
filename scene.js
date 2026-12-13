@@ -5,31 +5,46 @@ import { VIEWS } from './config.js';
 // Scene, camera, lights, renderer, and orbit camera controls.
 export function initScene(container) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a2136);
-  scene.fog = new THREE.Fog(0x0a2136, 260, 600);
+  scene.background = new THREE.Color(0x0d1b2a);
+  scene.fog = new THREE.Fog(0x0d1b2a, 320, 720);
 
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 800);
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 900);
   camera.position.set(...VIEWS.overview.pos);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  const hemi = new THREE.HemisphereLight(0x9fc4e8, 0x6a4a35, 2.0);
+  // Soft sky/ground bounce: cool from above, warm from below (deep earth).
+  const hemi = new THREE.HemisphereLight(0xbdd9f2, 0x3d2a1e, 1.1);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(40, 70, 30);
+
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.4);
+  sun.position.set(60, 90, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -90;
+  sun.shadow.camera.right = 90;
+  sun.shadow.camera.top = 90;
+  sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.far = 320;
+  sun.shadow.bias = -0.0006;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x5a7fbf, 0.5);
-  fill.position.set(-50, 20, -40);
+
+  const fill = new THREE.DirectionalLight(0x6f9fd8, 0.55);
+  fill.position.set(-50, 25, -40);
   scene.add(fill);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.minDistance = 8;
-  controls.maxDistance = 280;
+  controls.maxDistance = 300;
   controls.maxPolarAngle = Math.PI * 0.55;
   controls.target.set(...VIEWS.overview.look);
 

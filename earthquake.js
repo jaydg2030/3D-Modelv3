@@ -37,21 +37,11 @@ export function tickRupture(g, t, slip, wavesOn) {
   g.hypocenter.scale.setScalar(1 + 0.6 * Math.sin(rt * 0.6));
 
   if (wavesOn) {
-    g.rings.forEach((ring, i) => {
-      const local = ((rt / 10 + 6 - i * 1.3) % 6);
-      if (rt / 10 > i * 1.3) {
-        ring.visible = true;
-        const s = 1 + local * 9;
-        ring.scale.set(s, s, 1);
-        ring.material.opacity = Math.max(0, 0.7 - local * 0.12);
-      } else ring.visible = false;
-    });
     g.shell.visible = true;
     const ss = 1 + (rt % 40) * 0.9;
     g.shell.scale.set(ss, ss * 0.7, ss);
     g.shell.material.opacity = Math.max(0, 0.3 - (rt % 40) * 0.007);
   } else {
-    g.rings.forEach(r => (r.visible = false));
     g.shell.visible = false;
   }
 }
@@ -85,7 +75,6 @@ export function resetPlates(g) {
   cAttr.needsUpdate = true;
   g.hypocenter.visible = false;
   g.shell.visible = false;
-  g.rings.forEach(r => (r.visible = false));
   g.flood.material.opacity = 0;
   g.markers.forEach(m => (m.visible = false));
   const pos = g.water.geometry.attributes.position;

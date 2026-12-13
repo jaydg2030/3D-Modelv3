@@ -66,7 +66,7 @@ export function initInterface(app, sim) {
 
       <section class="panel-section">
         <h2>Subduction processes <span class="tag">illustrative</span></h2>
-        <label><input type="checkbox" data-subduction="on" /> Show subduction processes</label>
+        <label><input type="checkbox" data-subduction="on" checked /> Show subduction processes</label>
         <p class="note">Turns on the volcanic arc, slab dehydration (blue droplets of water leaving the sinking plate), melting in the mantle wedge, and the depth pattern of earthquakes along the sinking plate. All visuals are illustrative, not to scale in time or size.</p>
       </section>
 

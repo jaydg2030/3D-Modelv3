@@ -13,10 +13,10 @@ export const TL = {
 
 // ---- Palette (no purple; professional blues/greens/earth tones) ----
 export const COL = {
-  bg: 0x0b1526,
-  oceanWater: 0x1f6fae,
-  oceanicCrust: 0x3f9d63,
-  slab: 0x5c6e46,
+  bg: 0x0b1626,
+  oceanWater: 0x2274a8,
+  oceanicCrust: 0x4a8a60,
+  slab: 0x5f6b45,
   contCrust: 0xc9a86a,
   wedge: 0xb0562e,
   asth: 0x7a3b22,
@@ -25,21 +25,30 @@ export const COL = {
 // ---- Scene extents ----
 export const Z_HALF = 28; // along-strike half-width of the model
 
-// Top surface of the Pacific plate (slab), from the deep ocean (x=62)
-// bending down at the trench (x=0) and diving beneath Japan.
+// Top surface of the Pacific plate (slab), from the deep ocean (x=72)
+// bending down at the trench (x=0) and diving beneath Japan as ONE
+// continuous plate out to x=-64. The plate never stops or detaches.
 export const SLAB_TOP_PTS = [
-  [62, -5.0], [44, -5.1], [30, -5.4], [18, -6.2], [9, -7.2], [3, -8.0],
-  [0, -8.4], [-4, -9.3], [-8, -10.7], [-12, -12.6], [-16, -15.2],
-  [-20, -18.2], [-24, -21.4], [-28, -24.6], [-32, -27.8], [-35, -30.2],
+  [-64, -49.4], [-59, -46.4], [-55, -44.0], [-47, -39.2], [-41, -35.2],
+  [-35, -30.2], [-32, -27.8], [-28, -24.6], [-24, -21.4], [-20, -18.2],
+  [-16, -15.2], [-12, -12.6], [-8, -10.7], [-4, -9.3], [0, -8.4],
+  [3, -8.0], [9, -7.2], [18, -6.2], [30, -5.4], [44, -5.1], [62, -5.0], [72, -4.9],
+].map(([x, y]) => [x, y]);
+
+// Top surface of the overriding Okhotsk plate, from the back of the model
+// (x=-64) to the trench (x=0), where it meets the slab.
+export const OVP_TOP = [
+  [-64, 1.85], [-52, 1.6], [-46, 1.4], [-40, 1.1], [-34, 0.7], [-28, 0.35],
+  [-24, 0.15], [-20, 0.0], [-16, -1.2], [-12, -2.7], [-8, -4.5], [-4, -6.5],
+  [-2, -7.6], [0, -8.4],
 ];
-export const SLAB_THICK = 7;
 
 // ---- Camera presets (position + look-at target) ----
 export const VIEWS = {
   overview: { pos: [34, 38, 132], look: [4, -15, 0], label: 'Overview' },
   deepocean: { pos: [42, 12, 46], look: [32, -6, 0], label: 'Deep ocean' },
   coast: { pos: [4, 9, 30], look: [-10, 0.5, 0], label: 'Coast' },
-  section: { pos: [0, -16, 96], look: [0, -16, 0], label: 'Cross-section' },
+  section: { pos: [0, -18, 96], look: [0, -18, 0], label: 'Cross-section' },
 };
 
 // ---- Verified / cited facts shown in the UI ----
