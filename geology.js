@@ -169,47 +169,10 @@ export function buildGeology(scene) {
   g.fault.userData.infoKey = 'fault';
   scene.add(g.fault);
 
-  // JFAST pelagic clay: a thin (<5 m real-world; exaggerated here to stay
-  // visible) weak smectite-rich layer along the SHALLOW fault interface,
-  // discovered 850 m beneath the seafloor by JFAST drilling. Friction here
-  // collapsed to near zero during the quake (thermal pressurization).
-  // Drawn as a distinct gold band sitting ON TOP of the shallow fault
-  // (offset landward of the green/orange fault ribbon) so the two never
-  // overlap or flicker — the clay IS the shallow part of the fault.
-  const shallowPts = faultPts.filter(p => p[0] >= -24);
-  const cgeo = new THREE.BufferGeometry();
-  const cpos = [];
-  for (let i = 0; i < shallowPts.length; i++) {
-    const [x, y] = shallowPts[i];
-    // sit 0.45 above the fault line, on the overriding-plate side
-    for (const z of [-Z_HALF, Z_HALF]) cpos.push(x, y + 0.45, z);
-  }
-  const cidx = [];
-  for (let i = 0; i < shallowPts.length - 1; i++) {
-    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-    cidx.push(a, c, b, b, c, d);
-  }
-  cgeo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
-  cgeo.setIndex(cidx);
-  cgeo.computeVertexNormals();
-  const clayMat = new THREE.MeshStandardMaterial({
-    color: COL.clay, roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide,
-    emissive: COL.clay, emissiveIntensity: 0.55,
-    transparent: true, opacity: 0.95, depthTest: false,
-  });
-  clayMat.depthWrite = false;
-  g.clay = new THREE.Mesh(cgeo, clayMat);
-  g.clay.renderOrder = 3;
-  g.clay.userData.infoKey = 'jfast';
-  scene.add(g.clay);
-
-  // JFAST drill marker at the seafloor above the clay layer
-  const drill = makeLabel('JFAST drill site: cored 850 m to the gold clay', { fontSize: 36 });
-  sizeLabel(drill, 20);
-  drill.position.set(1, -4.2, 12);
-  drill.visible = false;
-  scene.add(drill);
-  g.drill = drill;
+  // JFAST clay layer removed from the 3D scene: a sub-kilometer-thin clay
+  // seam cannot be drawn at model scale without either being invisible or
+  // becoming a giant confusing band. The JFAST story is told in the Sources
+  // and Systems panels instead, where the core evidence belongs.
 
 
     // Convergence arrows riding the slab toward the trench, tilted to follow
@@ -324,7 +287,6 @@ export function buildGeology(scene) {
     ['Mantle wedge (solid rock)', [-30, -21, 28], 20, 'wedge'],
     ['Asthenosphere (hot, slow-flowing solid rock)', [6, -37, 28], 22, 'asth'],
     ['Megathrust fault (locked zone)', [-6, -9, 28], 20, 'fault'],
-    ['Weak pelagic clay layer (<5 m, JFAST)', [-14, -11.5, 28], 20, 'jfast'],
   ];
   for (const [text, pos, w, key] of defs) {
     const s = makeLabel(text, { fontSize: 40 });
@@ -342,6 +304,5 @@ export function buildGeology(scene) {
   g.water.userData.infoKey = 'trench';
 
   g.faultPts = faultPts;
-  g.faultShallowPts = shallowPts;
   return g;
 }

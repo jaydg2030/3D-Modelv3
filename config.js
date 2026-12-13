@@ -20,7 +20,6 @@ export const COL = {
   contCrust: 0xc9a86a,
   wedge: 0xb0562e,
   asth: 0x7a3b22,
-  clay: 0xd8b02a,
 };
 
 // ---- Scene extents ----

@@ -27,7 +27,8 @@ export function makeLabel(text, opts = {}) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, sizeAttenuation: false });
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false });
+  mat.renderOrder = 10; // text labels always draw on top of rock and water
   return new THREE.Sprite(mat);
 }
 

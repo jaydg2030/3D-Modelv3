@@ -15,10 +15,6 @@ export const INFO = {
     title: 'Japan Trench',
     body: `A deep underwater valley ${FACTS.trenchDist}, plunging to ${FACTS.trenchDepth}. Here the Pacific Plate bends and dives beneath the Okhotsk Plate along an interface dipping ${FACTS.trenchDip}. Seawater fills the gap. <em>[measured]</em>`,
   },
-  jfast: {
-    title: 'JFAST Pelagic Clay Layer (<5 m) — micro-scale',
-    body: `<strong>Unobservable underground — discovered by drilling.</strong> The 2012 JFAST expedition cored the fault ${FACTS.jfast}.<br/><br/><strong>Thermal pressurization:</strong> ${FACTS.thermalPressurization}.<br/><br/>This <em>micro-scale</em> layer (millimeters to meters) is what let the <em>macro-scale</em> fault release 50–70+ m of slip all the way to the seafloor — and it is why the 2011 tsunami was so enormous. <em>[measured core, interpreted mechanism]</em>`,
-  },
   'oc crust': {
     title: 'Oceanic Crust',
     body: 'The thin, dense basalt layer on top of the Pacific Plate. New ocean crust forms at mid-ocean ridges and slowly moves toward trenches like this one.',
@@ -143,16 +139,3 @@ export const COMPARISON = {
     { q: 'Could Cascadia produce a T\u014dhoku-style tsunami?', a: 'Yes \u2014 the 1700 Mw ~9.0 earthquake did exactly that, recorded in Japanese tsunami records and drowned ghost forests. The mechanism is identical; only crust age, sediment type, and rate differ.' },
   ],
 };
-
-
-QUIZ.push(
-{
-  "q": "What did the JFAST drilling expedition find inside the shallow fault zone?",
-  "options": [
-    "Liquid magma",
-    "A layer less than 5 m thick of weak water-rich clay",
-    "Hardened diamond"
-  ],
-  "correct": 1,
-  "explain": "JFAST cored the fault 850 m below the seafloor and found a <5 m layer of smectite-rich pelagic clay. Friction there collapsed to near zero during the quake (thermal pressurization)."
-});

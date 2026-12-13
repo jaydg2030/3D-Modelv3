@@ -1,5 +1,5 @@
 import { TL, SLAB_TOP_PTS } from './config.js';
-import { seafloorDisp, seafloorDispX, frontFactor, smoothstep } from './deform.js';
+import { seafloorDisp, seafloorDispX, smoothstep } from './deform.js';
 import { interpY } from './interp.js';
 
 // Elastic-strain profile of the overriding plate: the coast sags (negative)
@@ -12,14 +12,34 @@ export function lockedStrain(x, load) {
        + 0.3 * load * Math.exp(-((x + 44) ** 2) / (2 * 12 * 12));
 }
 
-// Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END)
+// Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END).
+// Visible buildup, physics-accurate: the overriding plate's leading edge
+// is COUPLED to the sinking plate, so it is dragged down-and-east with it
+// like a stuck edge of a rug while the inland side bulges (elastic strain).
 export function tickLocked(g, t) {
   const load = t / TL.LOCK_END;
+
+  // Overriding plate: leading edge (x near -28..-14) dragged down and
+  // slightly trench-ward; inland side (x near -44) bulges up. Same
+  // lockedStrain profile the rupture stage releases.
+  const pos = g.ovp.geometry.attributes.position;
   g.ovpMap.indices.forEach((vi, k) => {
     const x = g.ovpMap.xs[k];
-    g.ovp.geometry.attributes.position.setY(vi, ovpY(x) + lockedStrain(x, load));
+    pos.setY(vi, ovpY(x) + lockedStrain(x, load));
+    pos.setX(vi, x - 0.6 * load * Math.exp(-((x + 24) ** 2) / (2 * 10 * 10)));
   });
-  g.ovp.geometry.attributes.position.needsUpdate = true;
+  pos.needsUpdate = true;
+  g.ovp.geometry.computeVertexNormals();
+
+  // The ocean surface follows the dragged-down seafloor near the coast.
+  const wpos = g.water.geometry.attributes.position;
+  g.waterMap.indices.forEach((vi, k) => {
+    const x = g.waterMap.xs[k];
+    wpos.setY(vi, 0.2 + lockedStrain(x, load));
+  });
+  wpos.needsUpdate = true;
+  g.water.geometry.computeVertexNormals();
+
   g.arrows.forEach(a => {
     const cyc = ((a.userData.t0 + t) % 17) / 17;
     a.position.x = a.userData.homeX - cyc * 6;
@@ -102,24 +122,13 @@ export function applySeafloor(g, slip, f) {
     cpos.needsUpdate = true;
   }
 
-  // water and clay ride the seafloor vertically so nothing detaches
+  // water rides the seafloor vertically so nothing detaches
   g.waterMap.indices.forEach((vi, k) => {
     const x = g.waterMap.xs[k];
     g.water.geometry.attributes.position.setY(vi, 0.2 + seafloorDisp(x, slip) * f(x));
   });
   g.water.geometry.attributes.position.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
-
-  if (g.clay) {
-    const cpos = g.clay.geometry.attributes.position;
-    for (let i = 0; i < g.faultShallowPts.length; i++) {
-      const [x, y] = g.faultShallowPts[i];
-      const mv = seafloorDisp(x, slip) * f(x);
-      cpos.setXYZ(i * 2, x + seafloorDispX(x, slip) * f(x), y + 0.45 + mv, -28);
-      cpos.setXYZ(i * 2 + 1, x + seafloorDispX(x, slip) * f(x), y + 0.45 + mv, 28);
-    }
-    cpos.needsUpdate = true;
-  }
 }
 
 // Resets plates to rest geometry (used when scrubbing backward).
@@ -142,16 +151,6 @@ export function resetPlates(g) {
   });
   pos.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
-  g.drill.visible = false;
-  if (g.clay) {
-    const cpos = g.clay.geometry.attributes.position;
-    for (let i = 0; i < g.faultShallowPts.length; i++) {
-      const [x, y] = g.faultShallowPts[i];
-      cpos.setXYZ(i * 2, x, y + 0.45, -28);
-      cpos.setXYZ(i * 2 + 1, x, y + 0.45, 28);
-    }
-    cpos.needsUpdate = true;
-  }
 }
 
 function slabY(x) { return interpY(SLAB_TOP_PTS, x); }

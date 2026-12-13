@@ -64,7 +64,6 @@ export function initInterface(app, sim) {
         <label><input type="checkbox" data-layer="wedge" checked /> Mantle wedge</label>
         <label><input type="checkbox" data-layer="asth" checked /> Asthenosphere</label>
         <label><input type="checkbox" data-layer="fault" checked /> Megathrust fault</label>
-      <label><input type="checkbox" data-layer="clay" checked /> JFAST clay layer (shallow fault)</label>
         <label><input type="checkbox" data-layer="labels" checked /> Text labels</label>
         <label><input type="checkbox" data-layer="waves" checked /> Seismic waves</label>
       </section>
@@ -104,17 +103,13 @@ export function initInterface(app, sim) {
         <li><strong>Rupture:</strong> ${FACTS.rupture}</li>
         <li><strong>Fault slip:</strong> ${FACTS.slip}</li>
         <li><strong>Coastal sinking:</strong> ${FACTS.subsidence}</li>
-        <li><strong>Tide gauges:</strong> ${FACTS.tideGauges}</li>
-        <li><strong>Run-up:</strong> ${FACTS.runupMax}</li>
-        <li><strong>Inundation:</strong> ${FACTS.inundation}</li>
-        <li><strong>JFAST clay layer:</strong> ${FACTS.jfast}</li>
-        <li><strong>Thermal pressurization:</strong> ${FACTS.thermalPressurization}</li>
         <li><strong>Trench depth:</strong> ${FACTS.trenchDepth}</li>
         <li><strong>Seismogenic zone:</strong> ${FACTS.seismogenic}</li>
         <li><strong>Mantle wedge & arc:</strong> ${FACTS.mantleWedge}</li>
         <li><strong>No 2011 eruptions:</strong> ${FACTS.noEruption}</li>
         <li><strong>Evidence types:</strong> GPS land-motion data, seafloor geodesy, seismometers, tide gauges, DART deep-ocean sensors, post-tsunami field surveys, and geological deposits from older tsunamis.</li>
       </ul>
+      <p class="note"><strong>Why was the 2011 tsunami so enormous?</strong> ${FACTS.jfast} ${FACTS.thermalPressurization}</p>
       <p class="note">This 3D model is a teaching aid. Sizes, speeds, and wave shapes are simplified for visibility and are not a precise reconstruction.</p>
     </div>
 
@@ -125,12 +120,12 @@ export function initInterface(app, sim) {
       <h3>System Inputs \u2014 what drives subduction</h3>
       <ul>
         <li><strong>Thermal & gravitational energy:</strong> Mantle convection and slab pull \u2014 the dense, ~130-Myr-old Pacific Plate sinks into the asthenosphere under its own weight at 8.3\u20138.5 cm/yr. <em>[measured rate]</em></li>
-        <li><strong>Hydrosphere & sediment input:</strong> Seawater enters the trench, saturating the <5 m pelagic clay layer carried down with the plate. <em>[measured, JFAST cores]</em></li>
+        <li><strong>Hydrosphere & sediment input:</strong> Seawater enters the trench, saturating the soft sediments carried down with the plate. <em>[measured, seafloor cores]</em></li>
       </ul>
       <h3>Internal Interactions \u2014 across scales</h3>
       <ul>
         <li><strong>Macro-scale (hundreds of km):</strong> Centuries of elastic strain in the overriding Okhotsk Plate \u2014 locked, bent down at the coast, bulging inland \u2014 then released in minutes of elastic rebound. <em>[estimate: 500\u20131,000 yrs since 869 J\u014dgan]</em></li>
-        <li><strong>Micro-scale (mm\u2013m):</strong> Thermal pressurization in the <5 m smectite clay \u2014 frictional heat pressurizes trapped pore water, dropping friction to near zero, enabling 50\u201370+ m of slip to the trench. <em>[JFAST interpretation]</em></li>
+        <li><strong>Micro-scale (mm\u2013m):</strong> ${FACTS.thermalPressurization} <em>[JFAST interpretation]</em></li>
         <li><strong>Deep scale (100+ km):</strong> Dehydration of the sinking plate drives flux melting in the mantle wedge \u2014 feeding volcanoes, separate from shallow faulting. <em>[measured: no eruption in 2011]</em></li>
       </ul>
       <h3>System Outputs</h3>
@@ -200,7 +195,7 @@ export function initInterface(app, sim) {
 
   const STAGE_DESC = {
     locked: `<strong>Before \u2014 locked (500\u20131,000 yrs of strain).</strong> Friction locks the shallow megathrust. The sinking Pacific Plate (8.3\u20138.5 cm/yr) drags the leading edge of the Okhotsk Plate downward while compressing and slowly bulging the inland coast upward. <em>[estimate: strain building since the 869 J\u014dgan quake]</em>`,
-    rupture: `<strong>During \u2014 March 11, 2011, 14:46 JST.</strong> Stress overcomes friction; the compressed plate snaps east like a released spring. Trench seafloor shoots up 7\u201310 m and moves ~50 m east; the coastline drops 0.5\u20131.2 m. In the <5 m JFAST clay, thermal pressurization drops friction to near zero. <em>[measured]</em>`,
+    rupture: `<strong>During \u2014 March 11, 2011, 14:46 JST.</strong> Stress overcomes friction; the compressed plate snaps east like a released spring. Trench seafloor shoots up 7\u201310 m and moves ~50 m east; the coastline drops 0.5\u20131.2 m. <em>[measured]</em>`,
     tsunami: `<strong>After \u2014 tsunami.</strong> The uplifted water column splits: one wave races across the Pacific, the other hits Sanriku\u2019s ria bays, shoaling to 38\u201340.5 m run-up at Miyako. <em>[measured]</em>`,
   };
 

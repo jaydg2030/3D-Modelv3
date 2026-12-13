@@ -6,9 +6,8 @@ export function smoothstep(a, b, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Permanent vertical seafloor displacement after full rupture:
-// uplift near the trench, subsidence near the coast (the "elastic rebound" bulge).
-// Also returns horizontal (eastward, +x) motion: trench-ward seafloor lurched
+// Uplift near the trench, subsidence near the coast (the "elastic rebound" bulge).
+// Horizontal (eastward, +x) motion: trench-ward seafloor lurched
 // ~50 m east while the coast snapped east 4–5 m. Scaled into scene units.
 export function seafloorDispX(x, slip) {
   return 1.1 * slip * Math.exp(-((x + 2) ** 2) / (2 * 18 * 18));
@@ -32,29 +31,36 @@ export function frontFactor(x, xFront) {
 }
 
 // Tsunami surface elevation (illustrative, vertically exaggerated).
-// tau = seconds since the rupture finished.
-// The seafloor bump does not vanish — it KEEPS moving as one wave train:
-// the crest starts at the trench and marches landward the whole time,
-// growing (shoaling) as the water gets shallower toward the coast.
+//
+// ONE continuous story: at tau = 0 the water surface IS the static bump
+// left by the seafloor uplift (exactly what the rupture stage left
+// behind), then that bump peels off into a wave train that marches
+// landward, growing as it shoals toward the coast, while a smaller wave
+// races out to the deep ocean past the DART buoy.
 export function waveElev(x, z, tau, slip) {
-  if (tau <= 0) return 0;
-  // Crest moves landward at a steady pace, starting AT the trench bump (x=2).
-  const xc = 2 - 0.28 * tau;
-  // Shoaling: amplitude grows as the crest nears the coast (x=0).
-  const prog = Math.min(1, Math.max(0, (4 - xc) / 40));
-  const A = (0.9 + 2.2 * Math.pow(prog, 1.4)) * slip;
-  const sig = 8.5 - 4.5 * prog;
+  // The static bump the rupture ended with (matches the rupture stage's
+  // final water surface, so there is never a jump between the stages).
+  const staticBump = seafloorDisp(x, slip) * frontFactor(x, 3);
+  if (tau <= 0) return staticBump;
+
+  const blend = smoothstep(0, 25, tau); // bump -> traveling wave, smoothly
+
+  // Landward-moving crest: starts at the trench bump (x=2), reaches the
+  // coast (x=-25) at tau ~ 135 s, growing (shoaling) on the way.
+  const xc = 2 - 0.2 * tau;
+  const prog = Math.min(1, Math.max(0, (2 - xc) / 27));
+  const A = (1.6 + 2.4 * Math.pow(prog, 1.5)) * slip;
+  const sig = 11 - 5 * prog;
 
   let e = A * Math.exp(-((x - xc) ** 2) / (2 * sig * sig));
-  // Leading trough (drawdown arrives at the coast first).
-  e += -0.45 * A * Math.exp(-((x - (xc - 2.2 * sig)) ** 2) / (2 * (0.8 * sig) ** 2));
-  // Trailing crest.
-  e += 0.5 * A * Math.exp(-((x - (xc + 2.6 * sig)) ** 2) / (2 * sig * sig));
+  // Leading trough ahead of the crest (the classic drawdown at the shore).
+  e += -0.45 * A * Math.exp(-((x - (xc - 2.0 * sig)) ** 2) / (2 * (0.8 * sig) ** 2));
+  // Trailing crest behind it (a real tsunami is a wave train).
+  e += 0.5 * A * Math.exp(-((x - (xc + 2.4 * sig)) ** 2) / (2 * sig * sig));
   // Smaller wave racing out to the deep ocean (past the DART buoy).
-  const x2 = 8 + 0.16 * tau;
-  e += 0.5 * slip * Math.exp(-((x - x2) ** 2) / (2 * 36));
-  e += -0.28 * slip * Math.exp(-((x - (x2 + 13)) ** 2) / (2 * 30));
+  const xo = 6 + 0.25 * tau;
+  e += 0.6 * slip * Math.exp(-((x - xo) ** 2) / (2 * 18 * 18));
 
   const zmod = 0.9 + 0.1 * Math.cos(z / 7);
-  return e * zmod;
+  return (1 - blend) * staticBump + blend * e * zmod;
 }
