@@ -84,12 +84,6 @@ const asthRing = [
 ];
 
 const COAST_X = -25; // where the overriding plate surface crosses sea level
-const waterTopS = sampleList([[COAST_X, 0.2], [72, 0.2]], 2);
-const waterBottomS = [];
-for (let x = 72; x > 0; x -= 2) waterBottomS.push([x, interpY(SLAB_TOP_PTS, x) - 0.08]);
-for (let x = 0; x >= COAST_X; x -= 2) waterBottomS.push([x, interpY(OVP_TOP, x) - 0.08]);
-waterBottomS.push([COAST_X, 0.19]);
-const waterRing = [...waterTopS, ...waterBottomS];
 
 const faultPts = SLAB_TOP_PTS.filter(p => p[0] <= 2 && p[0] >= -33);
 
@@ -133,15 +127,25 @@ export function buildGeology(scene) {
   scene.add(g.ovp);
   g.ovpMap = surfaceMap(g.ovp, ovpTopS);
 
-  // THE one ocean body: from the shoreline to the model edge, floored by the
-  // Pacific seafloor seaward of the trench and the overriding slope landward.
+  // THE one ocean: a single surface SHEET at sea level — a subdivided plane,
+  // not a closed block. It has no underside at all, so water can never
+  // render underneath the seafloor; wherever the seabed rises above sea
+  // level the sheet is simply hidden behind it. Animators move only the
+  // top-surface vertices (g.waterMap).
+  const waterGeo = new THREE.PlaneGeometry(72 - COAST_X, Z_HALF * 2, 60, 12);
+  waterGeo.rotateX(-Math.PI / 2);
+  waterGeo.translate((72 + COAST_X) / 2, 0.2, 0);
   const waterMat = new THREE.MeshPhysicalMaterial({
     color: COL.oceanWater, transparent: true, opacity: 0.55,
     roughness: 0.22, side: THREE.DoubleSide,
   });
-  g.water = blockFromRing(waterRing, waterMat);
+  g.water = new THREE.Mesh(waterGeo, waterMat);
   scene.add(g.water);
-  g.waterMap = surfaceMap(g.water, waterTopS);
+  // Every vertex of the sheet IS the surface, so map them all directly.
+  const wpos0 = g.water.geometry.attributes.position;
+  const wIdx = [], wXs = [];
+  for (let v = 0; v < wpos0.count; v++) { wIdx.push(v); wXs.push(wpos0.getX(v)); }
+  g.waterMap = { indices: wIdx, xs: wXs };
 
   // Megathrust fault ribbon with vertex colors (green = locked, orange = ruptured)
   const fgeo = new THREE.BufferGeometry();
@@ -201,6 +205,30 @@ export function buildGeology(scene) {
   arrowLabel.position.set(40, 2.2, -20);
   scene.add(arrowLabel);
   g.arrowLabel = arrowLabel;
+
+  // Strain meter above the fault: rises with stored strain, drops on rupture.
+  // Thin sliver so it never occludes labels (design rule).
+  const meterGeo = new THREE.BufferGeometry();
+  const mpos = [], mcol = [];
+  for (let i = 0; i <= 12; i++) {
+    const x = -46 + i * 2;
+    for (const z of [-Z_HALF, Z_HALF]) mpos.push(x, 2.6, z);
+  }
+  for (let i = 0; i < 26; i++) mcol.push(0.95, 0.45, 0.15);
+  const midx = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    midx.push(a, c, b, b, c, d);
+  }
+  meterGeo.setAttribute('position', new THREE.Float32BufferAttribute(mpos, 3));
+  meterGeo.setAttribute('color', new THREE.Float32BufferAttribute(mcol, 3));
+  meterGeo.setIndex(midx);
+  const meterMat = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+  });
+  g.strainMeter = new THREE.Mesh(meterGeo, meterMat);
+  g.strainMeter.visible = false; // scale.y = 0 would still render a line
+  scene.add(g.strainMeter);
 
   // Hypocenter marker
   g.hypocenter = new THREE.Mesh(

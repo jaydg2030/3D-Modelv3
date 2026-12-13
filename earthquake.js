@@ -1,45 +1,42 @@
 import { TL, SLAB_TOP_PTS } from './config.js';
-import { seafloorDisp, seafloorDispX, smoothstep } from './deform.js';
+import { seafloorDisp, seafloorDispX, frontFactor, smoothstep } from './deform.js';
 import { interpY } from './interp.js';
 
-// Elastic-strain profile of the overriding plate: the coast sags (negative)
-// while the inland side bulges up (positive). load runs 0 (nothing stored)
-// to 1 (fully loaded, ready to snap). Reused by the locked stage to build
-// the strain and by the rupture stage to release it smoothly — so the
-// motion never jumps between the two stages.
+// Elastic-strain profile of the overriding plate: the plate surface bows
+// UPWARD over the locked fault (compression storing elastic strain). It
+// never angles down — the leading edge simply holds still against the
+// locked fault while the rest of the margin keeps converging. load runs
+// 0 (nothing stored) to 1 (fully loaded, ready to snap). Reused by the
+// locked stage to build the strain and by the rupture stage to release it
+// smoothly, so the motion never jumps between the two stages.
 export function lockedStrain(x, load) {
-  return -0.35 * load * Math.exp(-((x + 28) ** 2) / (2 * 12 * 12))
-       + 0.3 * load * Math.exp(-((x + 44) ** 2) / (2 * 12 * 12));
+  return 0.42 * load * Math.exp(-((x + 34) ** 2) / (2 * 11 * 11));
 }
 
 // Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END).
-// Visible buildup, physics-accurate: the overriding plate's leading edge
-// is COUPLED to the sinking plate, so it is dragged down-and-east with it
-// like a stuck edge of a rug while the inland side bulges (elastic strain).
+// 500–1,000 years compressed into this stage: the plates keep converging
+// (orange arrows keep marching) but the megathrust is stuck, so the
+// overriding plate slowly bows up over the fault instead of sliding.
+// The sea surface stays flat — sea level does not bulge; the story is
+// the rising, compressed land and the locked fault.
 export function tickLocked(g, t) {
   const load = t / TL.LOCK_END;
 
-  // Overriding plate: leading edge (x near -28..-14) dragged down and
-  // slightly trench-ward; inland side (x near -44) bulges up. Same
-  // lockedStrain profile the rupture stage releases.
   const pos = g.ovp.geometry.attributes.position;
   g.ovpMap.indices.forEach((vi, k) => {
     const x = g.ovpMap.xs[k];
     pos.setY(vi, ovpY(x) + lockedStrain(x, load));
-    pos.setX(vi, x - 0.6 * load * Math.exp(-((x + 24) ** 2) / (2 * 10 * 10)));
   });
   pos.needsUpdate = true;
   g.ovp.geometry.computeVertexNormals();
 
-  // The ocean surface follows the dragged-down seafloor near the coast.
-  const wpos = g.water.geometry.attributes.position;
-  g.waterMap.indices.forEach((vi, k) => {
-    const x = g.waterMap.xs[k];
-    wpos.setY(vi, 0.2 + lockedStrain(x, load));
-  });
-  wpos.needsUpdate = true;
-  g.water.geometry.computeVertexNormals();
+  // Orange strain meter rises over the coast as elastic strain accumulates.
+  g.strainMeter.visible = true;
+  g.strainMeter.scale.set(1, 0.06 + 0.94 * load, 1);
+}
 
+// Convergence arrows march all three stages: plate motion never stops.
+export function tickArrows(g, t) {
   g.arrows.forEach(a => {
     const cyc = ((a.userData.t0 + t) % 17) / 17;
     a.position.x = a.userData.homeX - cyc * 6;
@@ -58,8 +55,11 @@ export function tickRupture(g, t, slip, wavesOn) {
   applySeafloor(g, slip, x => frontFactor(x, xFront) * ramp);
 
   // The strain stored during the locked stage releases GRADUALLY as the
-  // rupture progresses (elastic rebound), not instantaneously.
+  // rupture progresses (elastic rebound), not instantaneously — the orange
+  // strain meter falls back down with it.
   const release = 1 - smoothstep(0, TL.RUPTURE_SPAN * 0.45, rt);
+  g.strainMeter.visible = release > 0.01;
+  g.strainMeter.scale.set(1, Math.max(0.001, release), 1);
   const pos = g.ovp.geometry.attributes.position;
   g.ovpMap.indices.forEach((vi, k) => {
     const x = g.ovpMap.xs[k];
@@ -122,12 +122,14 @@ export function applySeafloor(g, slip, f) {
     cpos.needsUpdate = true;
   }
 
-  // water rides the seafloor vertically so nothing detaches
+  // the ocean surface is displaced ONLY where the seafloor moves — the
+  // uplifted seafloor pushes the water above it into the tsunami bump.
+  const wpos = g.water.geometry.attributes.position;
   g.waterMap.indices.forEach((vi, k) => {
     const x = g.waterMap.xs[k];
-    g.water.geometry.attributes.position.setY(vi, 0.2 + seafloorDisp(x, slip) * f(x));
+    wpos.setY(vi, 0.2 + seafloorDisp(x, slip) * f(x));
   });
-  g.water.geometry.attributes.position.needsUpdate = true;
+  wpos.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
 }
 
@@ -142,13 +144,11 @@ export function resetPlates(g) {
   cAttr.needsUpdate = true;
   g.hypocenter.visible = false;
   g.shell.visible = false;
+  g.strainMeter.visible = false;
   g.flood.material.opacity = 0;
   g.markers.forEach(m => (m.visible = false));
   const pos = g.water.geometry.attributes.position;
-  g.waterMap.indices.forEach((vi, k) => {
-    pos.setY(vi, 0.2);
-    pos.setX(vi, g.waterMap.xs[k]);
-  });
+  g.waterMap.indices.forEach(vi => pos.setY(vi, 0.2));
   pos.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
 }

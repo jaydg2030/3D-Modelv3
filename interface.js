@@ -13,10 +13,31 @@ export function initInterface(app, sim) {
         <h1>2011 Tōhoku-Oki Earthquake &amp; Tsunami</h1>
         <p>An interactive 3D model of the Japan Trench</p>
       </div>
-      <div id="stage-chips">
-        <button class="chip" data-stage="locked">Before: locked</button>
-        <button class="chip" data-stage="rupture">During: rupture</button>
-        <button class="chip" data-stage="tsunami">After: tsunami</button>
+      <div id="timeline-top">
+        <div id="stage-chips">
+          <button class="chip" data-stage="locked">Before</button>
+          <button class="chip" data-stage="rupture">During</button>
+          <button class="chip" data-stage="tsunami">After</button>
+        </div>
+        <div id="slider-wrap">
+          <div id="stage-bands">
+            <div class="band" style="flex:${TL.LOCK_END}"><span>Before</span></div>
+            <div class="band" style="flex:${TL.RUPTURE_END - TL.LOCK_END}"><span>During</span></div>
+            <div class="band" style="flex:${TL.DUR - TL.RUPTURE_END}"><span>After</span></div>
+          </div>
+          <input id="timeline" type="range" min="0" max="${TL.DUR}" step="0.1" value="0"
+                 aria-label="Simulation time slider" />
+          <div id="timeline-readout"><span>Simulation time</span><span id="tval">0:00</span></div>
+        </div>
+        <div id="play-row-top">
+          <button id="btn-play">Play</button>
+          <button id="btn-restart" class="ghost">Restart</button>
+          <select id="speed">
+            <option value="6">Slow</option>
+            <option value="12" selected>Normal</option>
+            <option value="30">Fast</option>
+          </select>
+        </div>
       </div>
       <div id="topbar-buttons">
         <button id="btn-systems" class="ghost">Systems</button>
@@ -27,24 +48,10 @@ export function initInterface(app, sim) {
       </div>
     </header>
 
+    <div id="stage-desc-top"></div>
+
     <button id="btn-menu">Views and layers</button>
     <aside id="left-panel">
-      <section class="panel-section">
-        <h2>Simulation time</h2>
-        <input id="timeline" type="range" min="0" max="${TL.DUR}" step="0.1" value="0" />
-        <div id="timeline-readout"><span>Simulation time</span><span id="tval">0:00</span></div>
-        <div id="play-row">
-          <button id="btn-play">Play</button>
-          <button id="btn-restart" class="ghost">Restart</button>
-          <select id="speed">
-            <option value="6">Slow</option>
-            <option value="12" selected>Normal</option>
-            <option value="30">Fast</option>
-          </select>
-        </div>
-        <div id="stage-desc"></div>
-      </section>
-
       <section class="panel-section">
         <h2>Views</h2>
         <div id="view-row">
@@ -194,7 +201,7 @@ export function initInterface(app, sim) {
   }
 
   const STAGE_DESC = {
-    locked: `<strong>Before \u2014 locked (500\u20131,000 yrs of strain).</strong> Friction locks the shallow megathrust. The sinking Pacific Plate (8.3\u20138.5 cm/yr) drags the leading edge of the Okhotsk Plate downward while compressing and slowly bulging the inland coast upward. <em>[estimate: strain building since the 869 J\u014dgan quake]</em>`,
+    locked: `<strong>Before — locked (500–1,000 yrs of strain).</strong> Friction locks the shallow megathrust. The plates keep converging (orange arrows) but the leading edge holds still, so the overriding plate slowly bows upward, storing elastic strain — watch the orange strain meter rise over the coast. <em>[estimate: strain building since the 869 Jōgan quake]</em>`,
     rupture: `<strong>During \u2014 March 11, 2011, 14:46 JST.</strong> Stress overcomes friction; the compressed plate snaps east like a released spring. Trench seafloor shoots up 7\u201310 m and moves ~50 m east; the coastline drops 0.5\u20131.2 m. <em>[measured]</em>`,
     tsunami: `<strong>After \u2014 tsunami.</strong> The uplifted water column splits: one wave races across the Pacific, the other hits Sanriku\u2019s ria bays, shoaling to 38\u201340.5 m run-up at Miyako. <em>[measured]</em>`,
   };
@@ -203,7 +210,7 @@ export function initInterface(app, sim) {
   function refreshStage(t) {
     const st = stageOf(t);
     stageButtons.forEach(b => b.classList.toggle('active', b.dataset.stage === st));
-    $('#stage-desc').innerHTML = STAGE_DESC[st];
+    $('#stage-desc-top').innerHTML = STAGE_DESC[st];
   }
 
   sim.onScrub = t => {

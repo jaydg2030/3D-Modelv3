@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { initScene } from './scene.js';
 import { buildGeology } from './geology.js';
 import { initInterface } from './interface.js';
-import { tickLocked, tickRupture, resetPlates } from './earthquake.js';
+import { tickLocked, tickArrows, tickRupture, resetPlates } from './earthquake.js';
 import { tickTsunami } from './tsunami.js';
 import { buildSubduction } from './subduction.js';
 import { TL } from './config.js';
@@ -52,6 +52,7 @@ const sim = {
   },
   applyFrame() {
     const t = this.t, slip = this.slipBase;
+    tickArrows(g, t); // plate motion never stops, in any stage
     if (t < TL.LOCK_END) {
       resetPlates(g);
       tickLocked(g, t);
