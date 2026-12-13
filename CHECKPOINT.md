@@ -1,50 +1,24 @@
-# CHECKPOINT — Tōhoku-Oki 3D Simulation
+# Manual browser test steps
 
-## Completed features
+No browser in the build environment — run through these by hand after loading the app.
 
-- Three.js + Vite + vanilla JavaScript project. All modules live in the project root;
-  index.html loads /main.js (the earlier /src/main.js path bug is fixed).
-- Geological cross-section: Pacific Plate (slab + oceanic crust), overriding Okhotsk Plate
-  (continental crust), mantle wedge, asthenosphere, Japan Trench, ocean water, coastal city.
-- Megathrust fault ribbon with vertex-colored rupture glow, locked-zone strain springs,
-  convergence arrows, hypocenter marker, seismic wave rings + underground shell, DART buoy,
-  coastal tide-gauge markers (Miyako, Ishinomaki-Ayukawa, Soma) with measured values.
-- Three stages on one scrubbable timeline: Locked → Rupture → Tsunami (with coastal flooding).
-- NEW — Subduction processes layer (subduction.js, toggle in left panel):
-  volcanic arc cone + crater glow, magma conduit, mantle-wedge melt blob, rising
-  dehydration droplets off the deep slab, and an illustrative earthquake depth pattern
-  (shallow near trench → deep inland, color-coded). All labeled illustrative.
-- NEW — Info entries for the melt zone, volcanic arc, and depth pattern; quiz expanded
-  from 2 to 5 questions (adds depth distribution, dehydration/melting, arc location).
-- Camera presets (Overview, Deep ocean, Coast, Cross-section), reset button, orbit/pan/zoom.
-- Interface: play/pause/restart, timeline slider, speed control, stage chips, layer toggles,
-  subduction-process toggle, hypothetical smaller-slip scenario (clearly labeled).
-- Clickable structures and labels open educational info panels; Sources panel with
-  [measured] / [estimate] / [simulation] legend; help panel; responsive mobile layout.
+## Core timeline
+1. Load the app; overview camera shows one continuous ocean surface (no flicker between two water bodies).
+2. Before stage: the coast slowly sags and the inland area bulges up (elastic strain loading). No spring coils anywhere in the model.
+3. During stage: the seafloor snaps east as well as up — trench-ward seafloor rises, the coastline drops. Fault ribbon sweeps orange as the rupture front passes.
+4. After stage: tsunami crest travels landward, flood sheet spreads over the Sendai plain side, tide-gauge markers appear.
 
-## Verified
+## New features
+5. Layers list has a "JFAST clay layer (shallow fault)" checkbox — toggling hides the dark clay ribbon on the shallow fault.
+6. Clay ribbon moves with the seafloor during rupture (no detachment).
+7. A "JFAST drill site" label appears near the trench early in the tsunami stage, then fades.
+8. Click the dark clay ribbon — an info panel explains the <5 m pelagic clay and thermal pressurization.
+9. Volcanic arc: the cone now sits ON the overriding plate surface inland, with the melt zone directly below it in the mantle wedge and a conduit connecting them.
+10. "Systems" button opens a panel with Inputs / Internal interactions (macro, micro, deep scales) / Outputs.
+11. "Compare zones" button opens Japan vs Cascadia vs Sumatra comparison cards.
+12. Sources panel now lists JFAST, thermal pressurization, trench depth, seismogenic zone, mantle wedge, and the no-eruption fact.
+13. Knowledge check includes the four new questions (JFAST, subsidence, no eruptions, Sumatra vs Tohoku).
+14. New camera preset "Fault zone (JFAST)" flies close to the shallow fault.
 
-- Production build passes (vite build, ~628 kB JS / 161 kB gzip).
-- Node syntax check passes on every edited module.
-- Manual browser interaction testing still outstanding (no browser in this environment).
-
-## Known bugs / problems
-
-- None known. Timeline scrubbing remains deterministic (state rebuilt from t every frame).
-
-## Next steps (if resuming)
-
-- Manual preview pass: orbit/zoom, timeline both directions, all layer + subduction toggles,
-  quiz flow, mobile layout.
-- Optional polish: visual/lighting pass (depth-graded materials, better ocean), refresh
-  OPEN-ME.html single-file export, README update for the new subduction mode.
-
-## Architectural decisions
-
-- Plain JS modules: scene.js (camera/lights/controls), geology.js (geometry),
-  subduction.js (new general subduction-process visuals), deform.js (shared
-  displacement/wave math), interp.js (shared 1-D interpolation, used by geology paths via
-  earthquake.js and subduction.js), earthquake.js, tsunami.js, interface.js (HTML UI),
-  info.js (educational copy), labels.js (canvas-sprite labels), config.js (tunables).
-- No database; all state is in-memory by design.
-- Every number tagged [measured] / [estimate] / [simulation]; unverifiable values omitted.
+## Regression
+15. Views, layer toggles, slip scenario, quiz, and picking all still work; scrubbing backwards resets the plates, water, and clay.

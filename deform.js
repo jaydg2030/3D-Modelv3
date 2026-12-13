@@ -8,9 +8,17 @@ export function smoothstep(a, b, x) {
 
 // Permanent vertical seafloor displacement after full rupture:
 // uplift near the trench, subsidence near the coast (the "elastic rebound" bulge).
+// Also returns horizontal (eastward, +x) motion: trench-ward seafloor lurched
+// ~50 m east while the coast snapped east 4–5 m. Scaled into scene units.
+export function seafloorDispX(x, slip) {
+  return 1.1 * slip * Math.exp(-((x + 2) ** 2) / (2 * 18 * 18));
+}
+
 export function seafloorDisp(x, slip) {
-  const uplift = 2.4 * slip;
-  const sub = -0.95 * slip;
+  // 7–10 m trench uplift (peak), 0.5–1.2 m coastal subsidence (peak), scaled
+  // into exaggerated scene units for visibility.
+  const uplift = 3.0 * slip;
+  const sub = -1.05 * slip;
   return (
     uplift * Math.exp(-((x - 2) ** 2) / (2 * 5.5 * 5.5)) +
     sub * Math.exp(-((x + 9) ** 2) / (2 * 7 * 7))

@@ -1,8 +1,9 @@
+import { TL } from './config.js';
 import { waveElev } from './deform.js';
 
 // Animate the tsunami stage (t >= TL.RUPTURE_END)
 export function tickTsunami(g, t, slip, wavesOn) {
-  const tau = t - 340; // TL.RUPTURE_END, kept local to avoid import cycle churn
+  const tau = t - TL.RUPTURE_END;
 
   {
     g.waterMap.indices.forEach((vi, k) => {
@@ -21,4 +22,5 @@ export function tickTsunami(g, t, slip, wavesOn) {
 
   const show = tau > 40;
   g.markers.forEach(m => (m.visible = show));
+  g.drill.visible = g.drill && tau > 0 && tau < 45;
 }

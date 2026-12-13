@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Z_HALF, SLAB_TOP_PTS } from './config.js';
+import { Z_HALF, SLAB_TOP_PTS, OVP_TOP } from './config.js';
 import { interpY } from './interp.js';
 
 // General subduction-process layer: slab dehydration, mantle wedge melting,
@@ -66,7 +66,9 @@ export function buildSubduction(scene) {
   s.volcano = new THREE.Mesh(
     new THREE.ConeGeometry(3.4, VOLC_H, 28),
     new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.9, flatShading: true }));
-  const volcBase = interpY(SLAB_TOP_PTS, arcX) + 8.6; // overriding plate surface there
+  // Volcano sits ON the overriding-plate surface (OVP_TOP is ~1.1 at x=-40),
+  // directly above the melt zone its conduit feeds.
+  const volcBase = interpY(OVP_TOP, arcX);
   s.volcano.position.set(arcX, volcBase + VOLC_H / 2, 0);
   s.volcano.visible = false;
   s.volcano.userData.infoKey = 'volcano';

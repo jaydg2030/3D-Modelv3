@@ -1,11 +1,20 @@
 import { TL, SLAB_TOP_PTS } from './config.js';
-import { seafloorDisp, frontFactor } from './deform.js';
+import { seafloorDisp, seafloorDispX, frontFactor } from './deform.js';
 import { interpY } from './interp.js';
 
 // Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END)
 export function tickLocked(g, t) {
   const creep = (t / TL.LOCK_END) * 1.2;
-  g.springs.forEach(s => { s.scale.x = 1 + creep * 0.55; });
+  // Pre-quake strain: coast slowly drags down, inland bulges up (elastic
+  // rebound loading, 500-1000 yrs compressed into this stage).
+  const load = creep / 1.2;
+  g.ovpMap.indices.forEach((vi, k) => {
+    const x = g.ovpMap.xs[k];
+    const strain = -0.35 * load * Math.exp(-((x + 28) ** 2) / (2 * 12 * 12))
+                 + 0.3 * load * Math.exp(-((x + 44) ** 2) / (2 * 12 * 12));
+    g.ovp.geometry.attributes.position.setY(vi, ovpY(x) + strain);
+  });
+  g.ovp.geometry.attributes.position.needsUpdate = true;
   g.arrows.forEach(a => {
     const cyc = ((a.userData.t0 + t) % 17) / 17;
     a.position.x = a.userData.homeX - cyc * 6;
@@ -30,8 +39,6 @@ export function tickRupture(g, t, slip, wavesOn) {
   }
   cAttr.needsUpdate = true;
 
-  const relax = 1 - frac;
-  g.springs.forEach(s => { s.scale.x = 1 + relax * 0.55; });
 
   g.hypocenter.visible = true;
   g.hypocenter.scale.setScalar(1 + 0.6 * Math.sin(rt * 0.6));
@@ -48,25 +55,43 @@ export function tickRupture(g, t, slip, wavesOn) {
 
 // Applies (or reapplies) seafloor displacement. f(x) returns 0..1 progress.
 export function applySeafloor(g, slip, f) {
-  g.slabMap.indices.forEach((vi, k) => {
-    const x = g.slabMap.xs[k];
-    g.slab.geometry.attributes.position.setY(vi, slabY(x) + seafloorDisp(x, slip) * f(x));
-  });
-  g.slab.geometry.attributes.position.needsUpdate = true;
-  g.slab.geometry.computeVertexNormals();
+  // Vertical: trench uplift + coastal subsidence. Horizontal: the whole
+  // margin snaps east (+x) as the compressed plate releases its spring.
+  const move = (map, mesh, baseY) => {
+    map.indices.forEach((vi, k) => {
+      const x = map.xs[k];
+      mesh.geometry.attributes.position.setY(vi, baseY(x) + seafloorDisp(x, slip) * f(x));
+      mesh.geometry.attributes.position.setX(vi, x + seafloorDispX(x, slip) * f(x));
+    });
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  };
+  move(g.slabMap, g.slab, slabY);
+  move(g.ovpMap, g.ovp, ovpY);
 
-  g.ovpMap.indices.forEach((vi, k) => {
-    const x = g.ovpMap.xs[k];
-    g.ovp.geometry.attributes.position.setY(vi, ovpY(x) + seafloorDisp(x, slip) * f(x));
+  // water and clay ride the seafloor vertically so nothing detaches
+  g.waterMap.indices.forEach((vi, k) => {
+    const x = g.waterMap.xs[k];
+    g.water.geometry.attributes.position.setY(vi, 0.2 + seafloorDisp(x, slip) * f(x));
   });
-  g.ovp.geometry.attributes.position.needsUpdate = true;
-  g.ovp.geometry.computeVertexNormals();
+  g.water.geometry.attributes.position.needsUpdate = true;
+  g.water.geometry.computeVertexNormals();
+
+  if (g.clay) {
+    const cpos = g.clay.geometry.attributes.position;
+    for (let i = 0; i < g.faultShallowPts.length; i++) {
+      const [x, y] = g.faultShallowPts[i];
+      const mv = seafloorDisp(x, slip) * f(x);
+      cpos.setXYZ(i * 2, x + seafloorDispX(x, slip) * f(x), y + 0.05 + mv, -28);
+      cpos.setXYZ(i * 2 + 1, x + seafloorDispX(x, slip) * f(x), y + 0.05 + mv, 28);
+    }
+    cpos.needsUpdate = true;
+  }
 }
 
 // Resets plates to rest geometry (used when scrubbing backward).
 export function resetPlates(g) {
   applySeafloor(g, 0, () => 0);
-  g.springs.forEach(s => { s.scale.x = 1; });
   const cAttr = g.fault.geometry.attributes.color;
   for (let i = 0; i < g.faultPts.length; i++) {
     cAttr.setXYZ(i * 2, 0.1, 0.7, 0.35);
@@ -78,9 +103,22 @@ export function resetPlates(g) {
   g.flood.material.opacity = 0;
   g.markers.forEach(m => (m.visible = false));
   const pos = g.water.geometry.attributes.position;
-  g.waterMap.indices.forEach((vi, k) => pos.setY(vi, 0.2));
+  g.waterMap.indices.forEach((vi, k) => {
+    pos.setY(vi, 0.2);
+    pos.setX(vi, g.waterMap.xs[k]);
+  });
   pos.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
+  g.drill.visible = false;
+  if (g.clay) {
+    const cpos = g.clay.geometry.attributes.position;
+    for (let i = 0; i < g.faultShallowPts.length; i++) {
+      const [x, y] = g.faultShallowPts[i];
+      cpos.setXYZ(i * 2, x, y + 0.05, -28);
+      cpos.setXYZ(i * 2 + 1, x, y + 0.05, 28);
+    }
+    cpos.needsUpdate = true;
+  }
 }
 
 function slabY(x) { return interpY(SLAB_TOP_PTS, x); }

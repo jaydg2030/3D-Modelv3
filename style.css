@@ -42,3 +42,9 @@ h1{font-size:18px}#title-block p,#hintbar{display:none}
 #info-panel,#sources-panel,#quiz-panel,#help-panel{top:140px;max-height:60%}
 #stage-desc{min-height:0}
 }
+
+.zone-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:rgba(21,44,66,.55)}
+.zone-card h3{margin:0 0 6px;font-size:15px}
+#systems-panel h3{margin:12px 0 4px;font-size:15px}
+#systems-panel ul{margin:0;padding-left:18px}
+#systems-panel li{margin:6px 0}

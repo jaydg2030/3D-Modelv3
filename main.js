@@ -36,7 +36,7 @@ const sim = {
     }
     const target = {
       water: g.water, slab: g.slab, ovp: g.ovp, wedge: g.wedge,
-      asth: g.asth, fault: g.fault, labels: g.labelGroup,
+      asth: g.asth, fault: g.fault, labels: g.labelGroup, clay: g.clay,
     }[name];
     if (name === 'slab') g.oceanicCrust.visible = on;
     if (target) target.visible = on;
@@ -95,7 +95,7 @@ view.renderer.domElement.addEventListener('pointerup', e => {
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   ray.setFromCamera(pointer, view.camera);
   const hits = ray.intersectObjects([
-    g.slab, g.ovp, g.wedge, g.asth, g.fault, g.hypocenter,
+    g.slab, g.ovp, g.wedge, g.asth, g.fault, g.hypocenter, g.clay,
     sub.volcano, sub.melt, ...g.labelGroup.children,
     ...sub.quakeDots.children,
   ], false);
