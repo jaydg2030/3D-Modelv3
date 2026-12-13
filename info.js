@@ -43,6 +43,18 @@ export const INFO = {
     title: 'Hypocenter',
     body: `The point where the rupture started, about 30 km deep and roughly 130 km east of Sendai (USGS, measured). From here the fault tore outward at several kilometers per second for about three minutes.`,
   },
+  melt: {
+    title: 'Mantle Melting Zone',
+    body: 'Where water released by the sinking plate mixes with the hot mantle wedge, rock melts far more easily (the way salt melts ice). The molten rock is buoyant, so it gathers and rises toward the surface. <em>[illustrative visualization]</em>',
+  },
+  volcano: {
+    title: 'Volcanic Arc',
+    body: 'Chain of volcanoes that forms on the overriding plate, roughly where melted rock from the mantle wedge reaches the surface. Tohoku\u2019s nearby volcanoes, like Zao and Azuma, are part of this arc behind the trench. <em>[arc location simplified]</em>',
+  },
+  wb: {
+    title: 'Earthquake Depth Pattern',
+    body: 'Earthquakes in a subduction zone line up along the sinking plate: shallow near the trench, deepening inland beneath the volcanic arc (often hundreds of kilometers down). Mapping these depths traces the shape of the descending slab. Colors here mark shallow, intermediate, and deep quakes. <em>[positions illustrative, pattern is real]</em>',
+  },
 };
 
 export const QUIZ = [
@@ -57,5 +69,35 @@ export const QUIZ = [
     options: ['An underwater explosion', 'Sudden uplift of the seafloor displacing seawater', 'Strong onshore winds'],
     correct: 1,
     explain: 'The megathrust rupture abruptly pushed the seafloor up, moving the entire water column above it and launching the tsunami.',
+  },
+  {
+    q: 'Why do earthquakes get deeper as you move inland from the trench?',
+    options: [
+      'They follow the sinking plate, which bends deeper beneath the continent',
+      'Inland rocks are heavier',
+      'The ocean is deeper inland',
+    ],
+    correct: 0,
+    explain: 'Quakes occur inside the descending slab, so their depths trace the plate as it dives into the mantle.',
+  },
+  {
+    q: 'What role does water play in making magma?',
+    options: [
+      'Water cools the mantle so it cracks',
+      'Water helps hot mantle rock melt at lower temperatures',
+      'Water has no role',
+    ],
+    correct: 1,
+    explain: 'Dehydration of the sinking plate releases water that lowers the melting point of the mantle wedge above it, feeding the volcanic arc.',
+  },
+  {
+    q: 'Why is the volcanic arc located inland rather than right at the trench?',
+    options: [
+      'Melting happens where the sinking plate is deep enough to release water, well inland of the trench',
+      'Lava cannot form underwater',
+      'The trench is too cold',
+    ],
+    correct: 0,
+    explain: 'Water is released at depth; the melt rises through the wedge and erupts inland, forming a chain of volcanoes parallel to the trench.',
   },
 ];

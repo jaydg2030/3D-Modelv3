@@ -1,5 +1,6 @@
 import { TL, SLAB_TOP_PTS } from './config.js';
 import { seafloorDisp, frontFactor } from './deform.js';
+import { interpY } from './interp.js';
 
 // Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END)
 export function tickLocked(g, t) {
@@ -91,17 +92,6 @@ export function resetPlates(g) {
   g.waterMap.indices.forEach((vi, k) => pos.setY(vi, 0.2));
   pos.needsUpdate = true;
   g.water.geometry.computeVertexNormals();
-}
-
-function interpY(pts, x) {
-  if (x <= pts[0][0]) return pts[0][1];
-  for (let i = 0; i < pts.length - 1; i++) {
-    if (x >= pts[i][0] && x <= pts[i + 1][0]) {
-      const t = (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0]);
-      return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
-    }
-  }
-  return pts[pts.length - 1][1];
 }
 
 function slabY(x) { return interpY(SLAB_TOP_PTS, x); }

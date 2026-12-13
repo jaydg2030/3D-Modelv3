@@ -4,17 +4,19 @@ import { buildGeology } from './geology.js';
 import { initInterface } from './interface.js';
 import { tickLocked, tickRupture, resetPlates } from './earthquake.js';
 import { tickTsunami } from './tsunami.js';
+import { buildSubduction } from './subduction.js';
 import { TL } from './config.js';
 import './style.css';
 
 const app = document.querySelector('#app');
-let view, g;
+let view, g, sub;
 
 const sim = {
   t: -1, // forces first frame application
   playing: false,
   speed: 12,
   wavesOn: true,
+  subductionOn: false,
   slipBase: 1.0,
   onScrub: null,
   onPick: null,
@@ -46,6 +48,10 @@ const sim = {
     this.slipBase = s === 'smaller' ? 0.25 : 1.0;
     this.applyFrame();
   },
+  setSubduction(on) {
+    this.subductionOn = on;
+    sub.showSubduction(on);
+  },
   applyFrame() {
     const t = this.t, slip = this.slipBase;
     if (t < TL.LOCK_END) {
@@ -68,6 +74,7 @@ const sim = {
 initInterface(app, sim); // builds the menus first, so it can't erase the 3D canvas
 view = initScene(document.querySelector('#canvas-holder'));
 g = buildGeology(view.scene);
+sub = buildSubduction(view.scene);
 sim.setT(0);
 sim.applyFrame();
 
@@ -89,8 +96,11 @@ view.renderer.domElement.addEventListener('pointerup', e => {
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   ray.setFromCamera(pointer, view.camera);
-  const hits = ray.intersectObjects(
-    [g.slab, g.ovp, g.wedge, g.asth, g.fault, g.hypocenter, ...g.labelGroup.children], false);
+  const hits = ray.intersectObjects([
+    g.slab, g.ovp, g.wedge, g.asth, g.fault, g.hypocenter,
+    sub.volcano, sub.melt, ...g.labelGroup.children,
+    ...sub.quakeDots.children,
+  ], false);
   for (const h of hits) {
     if (h.object.userData.infoKey) { sim.onPick(h.object.userData.infoKey); break; }
   }
@@ -112,6 +122,7 @@ function frame() {
     }
   }
   sim.applyFrame();
+  sub.tick(clock.elapsedTime, sim.subductionOn);
   view.update();
 }
 frame();

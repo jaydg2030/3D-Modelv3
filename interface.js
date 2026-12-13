@@ -65,6 +65,12 @@ export function initInterface(app, sim) {
       </section>
 
       <section class="panel-section">
+        <h2>Subduction processes <span class="tag">illustrative</span></h2>
+        <label><input type="checkbox" data-subduction="on" /> Show subduction processes</label>
+        <p class="note">Turns on the volcanic arc, slab dehydration (blue droplets of water leaving the sinking plate), melting in the mantle wedge, and the depth pattern of earthquakes along the sinking plate. All visuals are illustrative, not to scale in time or size.</p>
+      </section>
+
+      <section class="panel-section">
         <h2>Scenarios <span class="tag">hypothetical</span></h2>
         <label class="scenario"><input type="radio" name="slip" value="historical" checked /> 2011 slip (up to ~50 m, published estimate)</label>
         <label class="scenario"><input type="radio" name="slip" value="smaller" /> Smaller hypothetical slip (~1/4 as much)</label>
@@ -183,6 +189,9 @@ export function initInterface(app, sim) {
 
   app.querySelectorAll('input[name="slip"]').forEach(r =>
     r.addEventListener('change', () => sim.setSlipScenario(r.value)));
+
+  app.querySelectorAll('[data-subduction]').forEach(cb =>
+    cb.addEventListener('change', () => sim.setSubduction(cb.checked)));
 
   function showInfo(key) {
     const d = INFO[key];
