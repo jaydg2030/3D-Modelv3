@@ -3,47 +3,48 @@
 ## Product intent & audience
 
 - Three.js educational simulation of the 2011 Tōhoku earthquake/tsunami at the Japan Trench; student ESS science project ("modelv3", on GitHub). Rubric: labeled connected parts, evidence-accuracy, self-guided communication, general applicability.
-- Must show **before/during/after** and both **observable** (trench, seafloor, tsunami, coastal effects) and **unobservable** (slab, mantle wedge, melt zone, megathrust stress) features.
+- Must show **before/during/after** and both **observable** (trench, seafloor, tsunami, coastal inundation) and **unobservable** (slab, mantle wedge, melt zone, megathrust stress) features.
 - Kahoot/slideshow handled separately; 3D model is a self-contained interactive class demo. "Compare zones" mode satisfies the "widely applicable" rubric row.
-- **JFAST / pelagic clay content fully removed**; the drill story survives only as a short paragraph in the Sources panel.
-- **Ocean is a single surface sheet** (no underside/body): water physically cannot appear beneath the seafloor; the surface deforms with the seabed during rupture.
-- **Locked-stage buildup**: plates keep converging (orange arrows run through all stages), the fault stays stuck, and inland land bows upward storing elastic strain over ~500–1,000 years. A thin orange **strain meter** above the coast rises during "Before" and falls at rupture.
-- **Rupture → tsunami chain**: strain release is gradual with the rupture front; seafloor snaps up at the trench and uplift flows smoothly into the traveling tsunami wave with no jump.
-- **Timeline lives in a top bar** as one "Simulation time" slider with colored Before/During/After zones and clickable timestamps along the slider (zone start times); each timestamp highlights the current stage and jumps when clicked.
+- JFAST / pelagic clay content fully removed; drill story survives only in the Sources panel.
+- Ocean is a single surface sheet (no underside/body); water physically cannot appear beneath the seafloor.
+- Locked-stage buildup: plates keep converging, fault stays stuck, inland land bows upward storing elastic strain; strain meter shows accumulation/release.
+- Rupture → tsunami chain must be causally ordered: strain → rupture → seafloor displacement → water column displacement → propagation → inundation, with scientifically distinguishable timescales (rupture ~3–4 min; first waves ~10 min to nearby coast).
+- Inundation must follow terrain elevation, reach low-lying urban areas, flow around obstacles, and stay continuous with offshore water — no flat 2D rectangle substitute.
 
 ## Brand personality & voice
 
 - Scientific, credible, honest about simulation limits; interactive education over pure animation. Data tags: measured / estimated / illustrative.
-- User repeatedly confused by abstract/nuanced or physically-nonsensical-looking visuals — favor clear, legible, literal, physically plausible visualization over completeness.
+- User repeatedly confused by abstract or physically-nonsensical-looking visuals — favor clear, legible, literal, physically plausible visualization; prioritize correct mechanics over layered visual effects.
 
 ## Visual design & UX direction
 
 - Sophisticated scientific visualization: depth grading, ocean transparency, refined materials/lighting, professional annotations.
-- Geometry: ocean is a **single displaced grid sheet with no bottom face**; one continuous slab; volcanic arc on land above melt zone with connected conduit.
-- **Labels must always render on top of rock/water.** Keep this invariant.
-- Continuity of motion: no all-at-once stage switches; rupture bump blends into traveling wave (~25 s).
-- Underwater plate-motion arrows are amber/orange (not blue) with explanatory label ("plate motion, 8.3–8.5 cm/yr"); they run in every stage.
-- **Before-stage shape**: leading edge of overriding plate near the trench is pressed **downward** under compression while land farther inland bows upward (ruler-against-a-table-edge profile), not simple uniform rise.
-- **Visible subduction**: Pacific plate visibly creeps down-dip during Before (slow repeating dive); oceanic crust has a faint scrollable stripe pattern flowing toward the trench so motion reads from any camera angle. Creep eases to zero by end of Before so rupture starts from rest.
-- Avoid: near-black buried rock (use brighter colors + soft self-glow); large saturated bands occluding labels; blue arrows reading as water; water geometry under the seafloor; floating yellow sliver artifacts.
-- Verified parameters in labels/readouts: 8.3–8.5 cm/yr convergence, ~130 Myr plate, trench 8 km deep, 24–32 km hypocenter, 450–500 × 150–200 km rupture, 50–70+ m shallow slip, 38–40.5 m Miyako run-up, no-eruptions note, 500–1,000 years strain accumulation.
-- Panels: Systems (inputs/interactions/outputs), Compare zones (Cascadia vs Sumatra 2004), 4-question knowledge check, cited Sources panel.
+- **Labels always render on top of rock/water** — invariant.
+- Underwater plate-motion arrows amber/orange with label ("plate motion, 8.3–8.5 cm/yr"); run in every stage.
+- Before-stage shape: pressed-down trench edge + inland bulge (ruler-against-table profile), now with a concentrated locked patch/asperity near the hypocenter so stress reads non-uniform.
+- Visible subduction: down-dip creep + scrolling seafloor stripes; creep eases to zero before rupture.
+- Tsunami must look like a substantial 3D water volume: defined advancing front, coherent surface, depth variation, continuous shoreline interaction; distinguishable from ambient ocean. Visible from ground-level and bird's-eye cameras.
+- Avoid: near-black buried rock; saturated bands occluding labels; blue arrows reading as water; water geometry under the seafloor; floating/detached thin geometry; arbitrary rectangular water boundaries.
+- Reference parameters: 8.3–8.5 cm/yr convergence, ~130 Myr plate, trench 8 km deep, 24–32 km hypocenter, 3–4 min rupture, 30–60+ m localized shallow slip, ~10° shallow dip, ~10 min tsunami arrival, 38–40.5 m Miyako run-up, no eruptions, 500–1,000 years strain accumulation. Spatial variation, never uniform application.
+- Panels: Systems, Compare zones (Cascadia vs Sumatra 2004), 4-question knowledge check, cited Sources panel.
+- Interface: no stage buttons, no text box behind timeline, no floating Okhotsk Plate object; keep clickable timestamp row in top bar synced to simulation state.
 - Stack: Three.js, Vite, vanilla ES modules, OrbitControls, modular architecture. No React.
 
 ## Decisions, constraints & rationale
 
 - Credit-budget constraint: every phase must end runnable/exportable; keep `OPEN-ME.html` fallback (outdated, untouched).
-- Ocean rebuild: replaced block/thin-block water body in `geology.js` with a pure surface sheet; the water deformation map is built **directly from the plane's own vertices** (generic surface-matcher requires exact coordinate matches — a new plane grid would freeze the tsunami).
-- Prompt 1 (done): stage buttons and description box removed; clickable timestamp row added (interface.js + CSS), build passing.
-- Prompt 2 (done): Before-stage strain profile rebuilt in earthquake.js as pressed-down trench edge + inland bulge; rigid down-dip creep follows the fault dip so plate-interface contact is preserved; creep eases to zero at stage end; scrubbing backwards resets plate positions; build passes.
-- Known prior bug fixed: `frontFactor` missing from `earthquake.js` imports.
-- Preserved: modular scene/geology/earthquake/tsunami/interface/info/labels/config structure, scrubbable deterministic timeline, layer toggles, camera presets, cited Sources panel.
+- Ocean rebuild: water deformation map built directly from the surface plane's own vertices (generic matcher needs exact coordinates).
+- Prompt 1 (done): stage buttons/description box removed; clickable timestamp row added; build passing.
+- Prompt 2 (done): Before strain profile (pressed edge + bulge), dip-following creep easing to zero, backward scrub resets; build passes. Awaiting user visual confirmation.
+- Prompt 3 (approved plan, in progress): diagnosis found the "floating yellow strip" is the strain meter overlay positioned over the city — relocate to ocean-side space as a gauge, not delete. Plan: (1) relocate strain meter, verify no detached geometry, remove leftover timeline text box; (2) add asperity concentration, tighten rebound continuity across stage boundaries; (3) replace flat rectangular flood sheet with terrain-following inundation spreading inland from shoreline, respecting elevation, ~2 min wave crossing, then flooding and drainage; (4) verify timeline sync, run production build. Remove floating Okhotsk Plate object (represent plate via geology only).
+- Root-cause policy: fix underlying geometry/deformation/state conflicts; no visual patching over broken mechanics; no disabling deformation as a shortcut. If architecture can't support a requirement, state the limitation rather than substitute an approximation.
+- Preserved: modular scene/geology/earthquake/tsunami/interface/info/labels/config structure, deterministic scrubbable timeline, layer toggles, camera presets, Sources panel.
 - `CHECKPOINT.md` holds manual test steps (no in-environment browser).
 
 ## Open questions & assumptions
 
-- Prompt 2 awaits user visual confirmation: scrub the Before zone slowly to verify the down-press reads clearly.
-- Next planned step: **prompt 3 — remove the floating yellow sliver during the During stage** (user will send "do prompt 3").
-- Earlier rebuild items (surface-sheet ocean, bulge buildup, strain meter, top bar) not yet fully visually verified. Key checks: Before stage reads as pressed edge + rising inland; no water under the seafloor during rupture; bump-to-wave transition continuous; slider zones match stage boundaries; labels legible everywhere; no leftover clay artifacts.
-- Assumption: removing/simplifying nuanced features and favoring literal physics improves clarity for this audience without hurting the rubric (evidence still covered via Sources panel).
-- Open: scope of further accessibility/polish pass; README update; Explore-subduction comparison behavior tweaks.
+- Prompt 2 still awaits user visual confirmation of the down-press profile.
+- Prompt 3 implementation not yet started/verified. Acceptance checks: no floating yellow geometry; buildings anchored; no terrain through buildings; no disappearing terrain at phase transitions; tsunami visible/continuous from bird's-eye; inundation respects elevation and reaches low urban areas without arbitrary boundaries; timeline synced; text box and floating plate gone; build succeeds with no runtime errors.
+- Earlier items (surface-sheet ocean, top bar) not yet fully visually verified: no water under seafloor during rupture; bump-to-wave continuity; slider zones match stage boundaries; labels legible; no clay artifacts.
+- Assumption: strain meter relocation resolves the "levitating land" perception; favoring literal physics improves clarity without hurting the rubric (evidence via Sources panel).
+- Open: further accessibility/polish scope; README update; Compare-zones behavior tweaks.
