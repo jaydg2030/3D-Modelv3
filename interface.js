@@ -14,11 +14,6 @@ export function initInterface(app, sim) {
         <p>An interactive 3D model of the Japan Trench</p>
       </div>
       <div id="timeline-top">
-        <div id="stage-chips">
-          <button class="chip" data-stage="locked">Before</button>
-          <button class="chip" data-stage="rupture">During</button>
-          <button class="chip" data-stage="tsunami">After</button>
-        </div>
         <div id="slider-wrap">
           <div id="stage-bands">
             <div class="band" style="flex:${TL.LOCK_END}"><span>Before</span></div>
@@ -27,6 +22,7 @@ export function initInterface(app, sim) {
           </div>
           <input id="timeline" type="range" min="0" max="${TL.DUR}" step="0.1" value="0"
                  aria-label="Simulation time slider" />
+          <div id="timeline-ticks"></div>
           <div id="timeline-readout"><span>Simulation time</span><span id="tval">0:00</span></div>
         </div>
         <div id="play-row-top">
@@ -200,17 +196,32 @@ export function initInterface(app, sim) {
     return 'tsunami';
   }
 
-  const STAGE_DESC = {
-    locked: `<strong>Before — locked (500–1,000 yrs of strain).</strong> Friction locks the shallow megathrust. The plates keep converging (orange arrows) but the leading edge holds still, so the overriding plate slowly bows upward, storing elastic strain — watch the orange strain meter rise over the coast. <em>[estimate: strain building since the 869 Jōgan quake]</em>`,
-    rupture: `<strong>During \u2014 March 11, 2011, 14:46 JST.</strong> Stress overcomes friction; the compressed plate snaps east like a released spring. Trench seafloor shoots up 7\u201310 m and moves ~50 m east; the coastline drops 0.5\u20131.2 m. <em>[measured]</em>`,
-    tsunami: `<strong>After \u2014 tsunami.</strong> The uplifted water column splits: one wave races across the Pacific, the other hits Sanriku\u2019s ria bays, shoaling to 38\u201340.5 m run-up at Miyako. <em>[measured]</em>`,
-  };
+  // Stage-boundary timestamps drawn along the slider. Clicking a tick jumps
+  // the simulation to that moment, replacing the old stage buttons.
+  const TICKS = [
+    ['0:00', 0, 'locked'],
+    [fmt(TL.LOCK_END), TL.LOCK_END, 'rupture'],
+    [fmt(TL.RUPTURE_END), TL.RUPTURE_END, 'tsunami'],
+  ];
+  const tickRow = $('#timeline-ticks');
+  const ticks = TICKS.map(([label, t, st]) => {
+    const s = document.createElement('button');
+    s.className = 'tick';
+    s.dataset.stage = st;
+    s.textContent = label;
+    s.style.left = `${(t / TL.DUR) * 100}%`;
+    s.addEventListener('click', () => sim.setT(t));
+    tickRow.appendChild(s);
+    return s;
+  });
+  const endTick = document.createElement('span');
+  endTick.className = 'tick-end';
+  endTick.textContent = fmt(TL.DUR);
+  tickRow.appendChild(endTick);
 
-  const stageButtons = Array.from(app.querySelectorAll('.chip'));
   function refreshStage(t) {
     const st = stageOf(t);
-    stageButtons.forEach(b => b.classList.toggle('active', b.dataset.stage === st));
-    $('#stage-desc-top').innerHTML = STAGE_DESC[st];
+    ticks.forEach(b => b.classList.toggle('active', b.dataset.stage === st));
   }
 
   sim.onScrub = t => {
@@ -218,10 +229,6 @@ export function initInterface(app, sim) {
     $('#tval').textContent = fmt(t);
     refreshStage(t);
   };
-
-  stageButtons.forEach(b =>
-    b.addEventListener('click', () =>
-      sim.setT(b.dataset.stage === 'locked' ? 0 : b.dataset.stage === 'rupture' ? TL.LOCK_END : TL.RUPTURE_END)));
 
   $('#timeline').addEventListener('input', e => sim.setT(parseFloat(e.target.value)));
 
