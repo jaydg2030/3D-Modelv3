@@ -237,7 +237,6 @@ export function buildGeology(scene) {
   gaugeLabel.position.set(-19, 9, 0);
   scene.add(gaugeLabel);
   g.gaugeLabel = gaugeLabel;
-  g.labelGroup.add(gaugeLabel);
 
   // Hypocenter marker
   g.hypocenter = new THREE.Mesh(
@@ -347,6 +346,7 @@ export function buildGeology(scene) {
   }
   scene.add(g.labelGroup);
   g.labelGroup.add(g.arrowLabel);
+  g.labelGroup.add(g.gaugeLabel);
 
   const surf = g.ovpMap.indices.map((vi, k) => {
     const x = g.ovpMap.xs[k];
