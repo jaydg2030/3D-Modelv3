@@ -14,7 +14,10 @@ export function tickTsunami(g, t, slip, wavesOn) {
     g.water.geometry.computeVertexNormals();
   }
 
-  const floodIn = Math.min(1, Math.max(0, (tau - 60) / 80));
+  // The wave crest reaches the shoreline (x ~ -25) about 96 s after the
+  // rupture ends; flooding only starts when it actually makes landfall,
+  // then pushes inland over the following half minute.
+  const floodIn = Math.min(1, Math.max(0, (tau - 96) / 50));
   g.flood.material.opacity = floodIn * 0.7;
   // water spreads inland from the shoreline
   g.flood.scale.set(Math.max(0.01, floodIn), 1.4, 1);

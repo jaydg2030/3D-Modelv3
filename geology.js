@@ -100,13 +100,15 @@ export function buildGeology(scene) {
   g.asth.receiveShadow = true;
   scene.add(g.asth);
 
-  g.wedge = blockFromRing(wedgeRing, mat(COL.wedge, { roughness: 0.95 }));
+  const wedgeMat = mat(COL.wedge, { roughness: 0.95, emissive: COL.wedge, emissiveIntensity: 0.25 });
+  g.wedge = blockFromRing(wedgeRing, wedgeMat);
   g.wedge.receiveShadow = true;
   scene.add(g.wedge);
 
   // The descending Pacific plate as ONE continuous body from the deep ocean
   // to the model's landward edge — it never detaches or ends mid-mantle.
-  g.slab = blockFromRing(slabRing, mat(COL.slab));
+  const slabMat = mat(COL.slab, { emissive: COL.slab, emissiveIntensity: 0.35 });
+  g.slab = blockFromRing(slabRing, slabMat);
   g.slab.castShadow = true;
   g.slab.receiveShadow = true;
   scene.add(g.slab);
@@ -116,10 +118,13 @@ export function buildGeology(scene) {
   // Oceanic crust: thin basalt cap riding the whole top of the slab,
   // drawn slightly proud of it so both layers stay visible without flicker.
   const ocRing = [...slabTopS, ...slabTopS.map(([x, y]) => [x, y - 0.5]).reverse()];
-  g.oceanicCrust = blockFromRing(ocRing, mat(COL.oceanicCrust));
+  g.oceanicCrust = blockFromRing(ocRing, mat(COL.oceanicCrust, {
+    emissive: COL.oceanicCrust, emissiveIntensity: 0.45,
+  }));
   g.oceanicCrust.scale.z = 1.006;
   g.oceanicCrust.position.y = 0.05;
   scene.add(g.oceanicCrust);
+  g.ocMap = surfaceMap(g.oceanicCrust, slabTopS);
   g.oceanicCrust.userData.infoKey = 'oc crust';
 
   g.ovp = blockFromRing(ovpRing, mat(COL.contCrust));
@@ -143,7 +148,7 @@ export function buildGeology(scene) {
   const fpos = [];
   for (let i = 0; i < faultPts.length; i++) {
     const [x, y] = faultPts[i];
-    for (const z of [-Z_HALF, Z_HALF]) fpos.push(x, y + 0.18, z);
+    for (const z of [-Z_HALF, Z_HALF]) fpos.push(x, y + 0.3, z);
   }
   const fcol = [];
   for (let i = 0; i < faultPts.length * 2; i++) fcol.push(0.1, 0.7, 0.35);
@@ -155,9 +160,11 @@ export function buildGeology(scene) {
   fgeo.setAttribute('position', new THREE.Float32BufferAttribute(fpos, 3));
   fgeo.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
   fgeo.setIndex(fidx);
-  g.fault = new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({
-    vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthTest: false,
-  }));
+  const fgeoMat = new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthTest: false,
+  });
+  fgeoMat.depthWrite = false;
+  g.fault = new THREE.Mesh(fgeo, fgeoMat);
   g.fault.renderOrder = 2;
   g.fault.userData.infoKey = 'fault';
   scene.add(g.fault);
@@ -166,12 +173,16 @@ export function buildGeology(scene) {
   // visible) weak smectite-rich layer along the SHALLOW fault interface,
   // discovered 850 m beneath the seafloor by JFAST drilling. Friction here
   // collapsed to near zero during the quake (thermal pressurization).
+  // Drawn as a distinct gold band sitting ON TOP of the shallow fault
+  // (offset landward of the green/orange fault ribbon) so the two never
+  // overlap or flicker — the clay IS the shallow part of the fault.
   const shallowPts = faultPts.filter(p => p[0] >= -24);
   const cgeo = new THREE.BufferGeometry();
   const cpos = [];
   for (let i = 0; i < shallowPts.length; i++) {
     const [x, y] = shallowPts[i];
-    for (const z of [-Z_HALF, Z_HALF]) cpos.push(x, y + 0.05, z);
+    // sit 0.45 above the fault line, on the overriding-plate side
+    for (const z of [-Z_HALF, Z_HALF]) cpos.push(x, y + 0.45, z);
   }
   const cidx = [];
   for (let i = 0; i < shallowPts.length - 1; i++) {
@@ -181,16 +192,19 @@ export function buildGeology(scene) {
   cgeo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
   cgeo.setIndex(cidx);
   cgeo.computeVertexNormals();
-  g.clay = new THREE.Mesh(cgeo, new THREE.MeshStandardMaterial({
-    color: COL.clay, roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide,
+  const clayMat = new THREE.MeshStandardMaterial({
+    color: COL.clay, roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide,
+    emissive: COL.clay, emissiveIntensity: 0.55,
     transparent: true, opacity: 0.95, depthTest: false,
-  }));
+  });
+  clayMat.depthWrite = false;
+  g.clay = new THREE.Mesh(cgeo, clayMat);
   g.clay.renderOrder = 3;
   g.clay.userData.infoKey = 'jfast';
   scene.add(g.clay);
 
   // JFAST drill marker at the seafloor above the clay layer
-  const drill = makeLabel('JFAST drill site \u2192 <5 m clay', { fontSize: 36 });
+  const drill = makeLabel('JFAST drill site: cored 850 m to the gold clay', { fontSize: 36 });
   sizeLabel(drill, 20);
   drill.position.set(1, -4.2, 12);
   drill.visible = false;
@@ -203,7 +217,9 @@ export function buildGeology(scene) {
   g.arrows = [];
   const arrowGeo = new THREE.ConeGeometry(0.55, 1.6, 10);
   arrowGeo.rotateZ(Math.PI / 2); // tip points -x (toward the trench)
-  const arrowMat = new THREE.MeshStandardMaterial({ color: 0x8fd0ff, roughness: 0.3 });
+  const arrowMat = new THREE.MeshStandardMaterial({
+    color: 0xffb340, emissive: 0xffb340, emissiveIntensity: 0.6, roughness: 0.3,
+  });
   for (let i = 0; i < 7; i++) {
     const a = new THREE.Mesh(arrowGeo, arrowMat);
     a.userData.t0 = i * 3.4;
@@ -215,6 +231,13 @@ export function buildGeology(scene) {
     scene.add(a);
     g.arrows.push(a);
   }
+
+  // Tells students the orange cones are plate-motion arrows, not water.
+  const arrowLabel = makeLabel('Orange arrows: plate motion (8.3\u20138.5 cm/yr)', { fontSize: 36 });
+  sizeLabel(arrowLabel, 22);
+  arrowLabel.position.set(40, 2.2, -20);
+  scene.add(arrowLabel);
+  g.labelGroup.add(arrowLabel);
 
   // Hypocenter marker
   g.hypocenter = new THREE.Mesh(

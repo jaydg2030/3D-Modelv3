@@ -1,18 +1,23 @@
 import { TL, SLAB_TOP_PTS } from './config.js';
-import { seafloorDisp, seafloorDispX, frontFactor } from './deform.js';
+import { seafloorDisp, seafloorDispX, frontFactor, smoothstep } from './deform.js';
 import { interpY } from './interp.js';
+
+// Elastic-strain profile of the overriding plate: the coast sags (negative)
+// while the inland side bulges up (positive). load runs 0 (nothing stored)
+// to 1 (fully loaded, ready to snap). Reused by the locked stage to build
+// the strain and by the rupture stage to release it smoothly — so the
+// motion never jumps between the two stages.
+export function lockedStrain(x, load) {
+  return -0.35 * load * Math.exp(-((x + 28) ** 2) / (2 * 12 * 12))
+       + 0.3 * load * Math.exp(-((x + 44) ** 2) / (2 * 12 * 12));
+}
 
 // Animate the locked / strain-accumulation stage (t in 0..TL.LOCK_END)
 export function tickLocked(g, t) {
-  const creep = (t / TL.LOCK_END) * 1.2;
-  // Pre-quake strain: coast slowly drags down, inland bulges up (elastic
-  // rebound loading, 500-1000 yrs compressed into this stage).
-  const load = creep / 1.2;
+  const load = t / TL.LOCK_END;
   g.ovpMap.indices.forEach((vi, k) => {
     const x = g.ovpMap.xs[k];
-    const strain = -0.35 * load * Math.exp(-((x + 28) ** 2) / (2 * 12 * 12))
-                 + 0.3 * load * Math.exp(-((x + 44) ** 2) / (2 * 12 * 12));
-    g.ovp.geometry.attributes.position.setY(vi, ovpY(x) + strain);
+    g.ovp.geometry.attributes.position.setY(vi, ovpY(x) + lockedStrain(x, load));
   });
   g.ovp.geometry.attributes.position.needsUpdate = true;
   g.arrows.forEach(a => {
@@ -27,7 +32,23 @@ export function tickRupture(g, t, slip, wavesOn) {
   const frac = Math.min(1, rt / TL.RUPTURE_SPAN);
   const xFront = -10 + frac * 13;
 
-  applySeafloor(g, slip, x => frontFactor(x, xFront));
+  // The displacement ramps in over the first seconds instead of appearing
+  // all at once, so the stage change never looks like a switch being flipped.
+  const ramp = smoothstep(0, 25, rt);
+  applySeafloor(g, slip, x => frontFactor(x, xFront) * ramp);
+
+  // The strain stored during the locked stage releases GRADUALLY as the
+  // rupture progresses (elastic rebound), not instantaneously.
+  const release = 1 - smoothstep(0, TL.RUPTURE_SPAN * 0.45, rt);
+  const pos = g.ovp.geometry.attributes.position;
+  g.ovpMap.indices.forEach((vi, k) => {
+    const x = g.ovpMap.xs[k];
+    pos.setY(vi, ovpY(x) + seafloorDisp(x, slip) * frontFactor(x, xFront) * ramp
+                   + lockedStrain(x, release));
+    pos.setX(vi, x + seafloorDispX(x, slip) * frontFactor(x, xFront) * ramp);
+  });
+  pos.needsUpdate = true;
+  g.ovp.geometry.computeVertexNormals();
 
   // Fault ribbon heats up as the front passes
   const cAttr = g.fault.geometry.attributes.color;
@@ -69,6 +90,18 @@ export function applySeafloor(g, slip, f) {
   move(g.slabMap, g.slab, slabY);
   move(g.ovpMap, g.ovp, ovpY);
 
+  // the thin basalt cap must ride the slab exactly, or it intersects the
+  // slab while the fault moves and the surface flickers
+  if (g.ocMap) {
+    const cpos = g.oceanicCrust.geometry.attributes.position;
+    g.ocMap.indices.forEach((vi, k) => {
+      const x = g.ocMap.xs[k];
+      cpos.setY(vi, slabY(x) + 0.05 + seafloorDisp(x, slip) * f(x));
+      cpos.setX(vi, x + seafloorDispX(x, slip) * f(x));
+    });
+    cpos.needsUpdate = true;
+  }
+
   // water and clay ride the seafloor vertically so nothing detaches
   g.waterMap.indices.forEach((vi, k) => {
     const x = g.waterMap.xs[k];
@@ -82,8 +115,8 @@ export function applySeafloor(g, slip, f) {
     for (let i = 0; i < g.faultShallowPts.length; i++) {
       const [x, y] = g.faultShallowPts[i];
       const mv = seafloorDisp(x, slip) * f(x);
-      cpos.setXYZ(i * 2, x + seafloorDispX(x, slip) * f(x), y + 0.05 + mv, -28);
-      cpos.setXYZ(i * 2 + 1, x + seafloorDispX(x, slip) * f(x), y + 0.05 + mv, 28);
+      cpos.setXYZ(i * 2, x + seafloorDispX(x, slip) * f(x), y + 0.45 + mv, -28);
+      cpos.setXYZ(i * 2 + 1, x + seafloorDispX(x, slip) * f(x), y + 0.45 + mv, 28);
     }
     cpos.needsUpdate = true;
   }
@@ -114,8 +147,8 @@ export function resetPlates(g) {
     const cpos = g.clay.geometry.attributes.position;
     for (let i = 0; i < g.faultShallowPts.length; i++) {
       const [x, y] = g.faultShallowPts[i];
-      cpos.setXYZ(i * 2, x, y + 0.05, -28);
-      cpos.setXYZ(i * 2 + 1, x, y + 0.05, 28);
+      cpos.setXYZ(i * 2, x, y + 0.45, -28);
+      cpos.setXYZ(i * 2 + 1, x, y + 0.45, 28);
     }
     cpos.needsUpdate = true;
   }

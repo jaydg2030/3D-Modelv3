@@ -15,12 +15,12 @@ export const TL = {
 export const COL = {
   bg: 0x0b1626,
   oceanWater: 0x2274a8,
-  oceanicCrust: 0x4a8a60,
-  slab: 0x5f6b45,
+  oceanicCrust: 0x5da87e,
+  slab: 0x8a9a66,
   contCrust: 0xc9a86a,
   wedge: 0xb0562e,
   asth: 0x7a3b22,
-  clay: 0x2e2620,
+  clay: 0xd8b02a,
 };
 
 // ---- Scene extents ----
