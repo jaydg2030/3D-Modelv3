@@ -1,18 +1,22 @@
-import { TL, SLAB_TOP_PTS } from './config.js';
+import { TL, SLAB_TOP_PTS, OVP_TOP } from './config.js';
 import { seafloorDisp, seafloorDispX, frontFactor, smoothstep } from './deform.js';
 import { interpY } from './interp.js';
+import * as THREE from 'three';
 
 // Elastic-strain profile of the overriding plate, the "ruler pushed against
 // a table edge": the leading edge near the trench is pressed DOWN by the
 // subducting slab while the land farther inland bows UPWARD, storing
-// elastic strain. load runs 0 (nothing stored) to 1 (fully loaded, ready
-// to snap). Reused by the locked stage to build the strain and by the
-// rupture stage to release it smoothly, so the motion never jumps between
-// the two stages.
+// elastic strain. A concentrated locked patch (asperity) near the hypocenter
+// adds extra dip-slip bending so stored stress reads non-uniform along the
+// fault. load runs 0 (nothing stored) to 1 (fully loaded, ready to snap).
+// Reused by the locked stage to build the strain and by the rupture stage to
+// release it smoothly, so the motion never jumps between the two stages.
+const ASPERITY = { x: -11, w: 4.5, amp: 0.55 }; // concentrated locked patch
 export function lockedStrain(x, load) {
   const up = 0.42 * load * Math.exp(-((x + 34) ** 2) / (2 * 11 * 11));
   const down = -0.85 * load * Math.exp(-((x + 15) ** 2) / (2 * 6.5 * 6.5));
-  return up + down;
+  const asp = -ASPERITY.amp * load * Math.exp(-((x - ASPERITY.x) ** 2) / (2 * ASPERITY.w * ASPERITY.w));
+  return up + down + asp;
 }
 
 // Visible down-dip creep of the subducting plate during the locked stage.
@@ -40,6 +44,7 @@ export function tickLocked(g, t) {
   });
   pos.needsUpdate = true;
   g.ovp.geometry.computeVertexNormals();
+  anchorObjects(g);
 
   // The Pacific plate visibly creeps down-dip (subduction in progress)
   // and its stripe texture scrolls toward the trench, so the stage no
@@ -49,9 +54,11 @@ export function tickLocked(g, t) {
   g.oceanicCrust.position.set(CREEP.x * c, CREEP.y * c + 0.05, 0);
   if (g.crustTex) g.crustTex.offset.x = (load * 6) % 1;
 
-  // Orange strain meter rises over the coast as elastic strain accumulates.
+  // Orange strain meter rises in clear water beside the section as elastic
+  // strain accumulates. The label rides with it.
   g.strainMeter.visible = true;
-  g.strainMeter.scale.set(1, 0.06 + 0.94 * load, 1);
+  g.strainMeter.scale.set(1, 0.15 + 7.5 * load, 1);
+  g.gaugeLabel.position.y = 0.9 + (0.15 + 7.5 * load) + 2.2;
 }
 
 // Convergence arrows march all three stages: plate motion never stops.
@@ -78,7 +85,9 @@ export function tickRupture(g, t, slip, wavesOn) {
   // strain meter falls back down with it.
   const release = 1 - smoothstep(0, TL.RUPTURE_SPAN * 0.45, rt);
   g.strainMeter.visible = release > 0.01;
-  g.strainMeter.scale.set(1, Math.max(0.001, release), 1);
+  g.gaugeLabel.visible = g.strainMeter.visible;
+  g.strainMeter.scale.set(1, Math.max(0.001, 0.15 + 7.5 * release), 1);
+  g.gaugeLabel.position.y = 0.9 + (0.15 + 7.5 * release) + 2.2;
   const pos = g.ovp.geometry.attributes.position;
   g.ovpMap.indices.forEach((vi, k) => {
     const x = g.ovpMap.xs[k];
@@ -88,6 +97,7 @@ export function tickRupture(g, t, slip, wavesOn) {
   });
   pos.needsUpdate = true;
   g.ovp.geometry.computeVertexNormals();
+  anchorObjects(g);
 
   // Fault ribbon heats up as the front passes
   const cAttr = g.fault.geometry.attributes.color;
@@ -101,7 +111,7 @@ export function tickRupture(g, t, slip, wavesOn) {
 
 
   g.hypocenter.visible = true;
-  g.hypocenter.scale.setScalar(1 + 0.6 * Math.sin(rt * 0.6));
+  g.hypocenter.position.set(-10, -12.6 - 0.5 * (1 - release), 0);
 
   if (wavesOn) {
     g.shell.visible = true;
@@ -152,6 +162,27 @@ export function applySeafloor(g, slip, f) {
   g.water.geometry.computeVertexNormals();
 }
 
+// Keeps buildings glued to the deforming plate surface so terrain can
+// never slide vertically through them. Called after every stage's vertex
+// update. Samples the CURRENT buffer heights (already including strain
+// and seafloor displacement) at each building's position.
+export function anchorObjects(g) {
+  if (!g.cityData) return;
+  const pos = g.ovp.geometry.attributes.position;
+  const m4 = new THREE.Matrix4();
+  g.cityData.forEach((b, i) => {
+    let ground = interpY(OVP_TOP, b.x), bestD = Infinity;
+    for (const s of g.ovpSurface) {
+      const d = (s.x - b.x) ** 2 + (s.z - b.z) ** 2;
+      if (d < bestD) { bestD = d; ground = pos.getY(s.vi); }
+    }
+    m4.makeScale(b.sx, b.h, b.sz);
+    m4.setPosition(b.x, ground + b.h / 2 + 0.05, b.z);
+    g.city.setMatrixAt(i, m4);
+  });
+  g.city.instanceMatrix.needsUpdate = true;
+}
+
 // Resets plates to rest geometry (used when scrubbing backward).
 export function resetPlates(g) {
   applySeafloor(g, 0, () => 0);
@@ -164,6 +195,7 @@ export function resetPlates(g) {
   g.hypocenter.visible = false;
   g.shell.visible = false;
   g.strainMeter.visible = false;
+  g.gaugeLabel.visible = false;
   g.flood.material.opacity = 0;
   g.markers.forEach(m => (m.visible = false));
   g.slab.position.set(0, 0, 0);

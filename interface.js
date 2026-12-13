@@ -44,8 +44,6 @@ export function initInterface(app, sim) {
       </div>
     </header>
 
-    <div id="stage-desc-top"></div>
-
     <button id="btn-menu">Views and layers</button>
     <aside id="left-panel">
       <section class="panel-section">

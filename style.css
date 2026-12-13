@@ -36,7 +36,6 @@ input[type=range]{width:100%;accent-color:var(--quake)}
 input{accent-color:var(--sea)}
 #timeline-readout{display:flex;justify-content:space-between;color:var(--soft);margin-bottom:8px}
 #btn-play{background:var(--sea);border-color:var(--sea);color:#06202b;min-width:84px}
-#stage-desc{margin-top:10px;min-height:105px}
 #left-panel label{display:block;padding:3px 0}
 .note{color:var(--soft);font-size:13px}
 .tag{font:400 12px 'Source Sans 3',sans-serif;color:var(--quake)}
@@ -56,7 +55,6 @@ h1{font-size:18px}#title-block p,#hintbar{display:none}
 #left-panel.open{max-height:65%}#left-panel.open .panel-section{display:block}
 #btn-menu{display:block;position:fixed;right:10px;top:240px}
 #info-panel,#sources-panel,#quiz-panel,#help-panel{top:160px;max-height:60%}
-#stage-desc{min-height:0}
 }
 
 .zone-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:rgba(21,44,66,.55)}

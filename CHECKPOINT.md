@@ -2,23 +2,21 @@
 
 No browser in the build environment — run through these by hand after loading the app.
 
-## Core timeline
-1. Load the app; overview camera shows one continuous ocean surface (no flicker between two water bodies).
-2. Before stage: the coast slowly sags and the inland area bulges up (elastic strain loading). No spring coils anywhere in the model.
-3. During stage: the seafloor snaps east as well as up — trench-ward seafloor rises, the coastline drops. Fault ribbon sweeps orange as the rupture front passes.
-4. After stage: tsunami crest travels landward, flood sheet spreads over the Sendai plain side, tide-gauge markers appear.
+## Prompt 3 checks (strain gauge, inundation, interface)
+1. Before stage: an orange "Stored elastic strain" gauge column rises in the water near the coast (x ≈ -19), NOT over the city. No thin yellow strip floats through buildings.
+2. The strain gauge falls during the During stage and disappears as the rupture completes.
+3. Inland bulge includes a stronger dip near the hypocenter (concentrated locked patch) — the sag is not uniform along the coast.
+4. Buildings stay glued to the land surface through Before, During and After — terrain never passes vertically through them.
+5. After stage: inundation water follows the terrain — the shoreline advances unevenly around higher ground, reaches the low city area, and stays connected to the ocean. No rectangular flood patch.
+6. The flood drains back after the wave passes.
+7. No empty text box behind the timeline; no floating Okhotsk Plate object; timestamps on the slider still highlight the active stage and jump when clicked.
+8. Scrub backwards from After to Before: water, flood, strain gauge, and plates all reset cleanly.
 
-## New features
-5. Layers list has a "JFAST clay layer (shallow fault)" checkbox — toggling hides the dark clay ribbon on the shallow fault.
-6. Clay ribbon moves with the seafloor during rupture (no detachment).
-7. A "JFAST drill site" label appears near the trench early in the tsunami stage, then fades.
-8. Click the dark clay ribbon — an info panel explains the <5 m pelagic clay and thermal pressurization.
-9. Volcanic arc: the cone now sits ON the overriding plate surface inland, with the melt zone directly below it in the mantle wedge and a conduit connecting them.
-10. "Systems" button opens a panel with Inputs / Internal interactions (macro, micro, deep scales) / Outputs.
-11. "Compare zones" button opens Japan vs Cascadia vs Sumatra comparison cards.
-12. Sources panel now lists JFAST, thermal pressurization, trench depth, seismogenic zone, mantle wedge, and the no-eruption fact.
-13. Knowledge check includes the four new questions (JFAST, subsidence, no eruptions, Sumatra vs Tohoku).
-14. New camera preset "Fault zone (JFAST)" flies close to the shallow fault.
+## Core timeline
+9. Load the app; overview camera shows one continuous ocean surface (no flicker between two water bodies).
+10. Before stage: the coast slowly sags and the inland area bulges up (elastic strain loading).
+11. During stage: the seafloor snaps east as well as up — trench-ward seafloor rises, the coastline drops. Fault ribbon sweeps orange as the rupture front passes.
+12. After stage: tsunami crest travels landward, tide-gauge markers appear.
 
 ## Regression
-15. Views, layer toggles, slip scenario, quiz, and picking all still work; scrubbing backwards resets the plates, water, and clay.
+13. Views, layer toggles (the gauge label hides with "Text labels"), slip scenario, quiz, and picking all still work.

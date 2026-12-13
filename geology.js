@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COL, Z_HALF, SLAB_TOP_PTS, OVP_TOP } from './config.js';
 import { interpY } from './interp.js';
+import { lockedStrain } from './earthquake.js';
 import { makeLabel, sizeLabel } from './labels.js';
 
 function shapeFromRing(pts) {
@@ -219,29 +220,24 @@ export function buildGeology(scene) {
   scene.add(arrowLabel);
   g.arrowLabel = arrowLabel;
 
-  // Strain meter above the fault: rises with stored strain, drops on rupture.
-  // Thin sliver so it never occludes labels (design rule).
-  const meterGeo = new THREE.BufferGeometry();
-  const mpos = [], mcol = [];
-  for (let i = 0; i <= 12; i++) {
-    const x = -46 + i * 2;
-    for (const z of [-Z_HALF, Z_HALF]) mpos.push(x, 2.6, z);
-  }
-  for (let i = 0; i < 26; i++) mcol.push(0.95, 0.45, 0.15);
-  const midx = [];
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-    midx.push(a, c, b, b, c, d);
-  }
-  meterGeo.setAttribute('position', new THREE.Float32BufferAttribute(mpos, 3));
-  meterGeo.setAttribute('color', new THREE.Float32BufferAttribute(mcol, 3));
-  meterGeo.setIndex(midx);
-  const meterMat = new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
-  });
-  g.strainMeter = new THREE.Mesh(meterGeo, meterMat);
-  g.strainMeter.visible = false; // scale.y = 0 would still render a line
+  // Elastic-strain gauge: a vertical instrument bar standing in clear water
+  // BESIDE the cross-section (offshore of the city), so it can never be
+  // mistaken for a strip of levitating land. Rises as strain accumulates
+  // during Before, falls as the rupture releases it.
+  const gaugeGeo = new THREE.CylinderGeometry(0.45, 0.55, 1, 12);
+  gaugeGeo.translate(0, 0.5, 0); // origin at the base so scale.y grows upward
+  g.strainMeter = new THREE.Mesh(gaugeGeo, new THREE.MeshStandardMaterial({
+    color: 0xff8a30, emissive: 0xff8a30, emissiveIntensity: 0.7, roughness: 0.35,
+  }));
+  g.strainMeter.position.set(-19, -2.2, 0); // base buried; ground at x=-19 sinks to ~-1.8 at full strain
+  g.strainMeter.visible = false;
   scene.add(g.strainMeter);
+  const gaugeLabel = makeLabel('Stored elastic strain', { fontSize: 34 });
+  sizeLabel(gaugeLabel, 16);
+  gaugeLabel.position.set(-19, 9, 0);
+  scene.add(gaugeLabel);
+  g.gaugeLabel = gaugeLabel;
+  g.labelGroup.add(gaugeLabel);
 
   // Hypocenter marker
   g.hypocenter = new THREE.Mesh(
@@ -267,26 +263,39 @@ export function buildGeology(scene) {
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.6 }), 40);
   const m4 = new THREE.Matrix4();
+  g.cityData = [];
   for (let i = 0; i < 40; i++) {
     const x = -44 + Math.random() * 22;
     const z = -16 + Math.random() * 32;
     const h = 0.6 + Math.random() * 1.8;
-    m4.makeScale(0.9 + Math.random() * 0.6, h, 0.9 + Math.random() * 0.6);
+    const sx = 0.9 + Math.random() * 0.6, sz = 0.9 + Math.random() * 0.6;
+    m4.makeScale(sx, h, sz);
     const ground = interpY(OVP_TOP, x);
     m4.setPosition(x, ground + h / 2 + 0.05, z);
     city.setMatrixAt(i, m4);
+    g.cityData.push({ x, z, h, sx, sz });
   }
   city.castShadow = true;
   g.city = city;
   scene.add(city);
 
-  // Inundation sheet over the land
-  g.flood = new THREE.Mesh(
-    new THREE.PlaneGeometry(19, 30),
-    new THREE.MeshPhysicalMaterial({ color: COL.oceanWater, transparent: true, opacity: 0, roughness: 0.3, side: THREE.DoubleSide })
-  );
-  g.flood.rotation.x = -Math.PI / 2;
-  g.flood.position.set(-29, 0.55, 0);
+  // Inundation water over the coastal plain: a terrain-following sheet.
+  // Each frame the vertices are set to (flood level) where the land is
+  // lower than the level, and tucked just BELOW the ground where it is
+  // higher — so the shoreline emerges from the real topography, the front
+  // advances irregularly around higher ground, and no rectangular edge
+  // can ever be seen.
+  const floodGeo = new THREE.PlaneGeometry(28, Z_HALF * 2, 28, 16);
+  floodGeo.rotateX(-Math.PI / 2);
+  floodGeo.translate(-32, 0, 0); // spans x = -46 (inland) .. -18 (shore)
+  const floodPos = floodGeo.attributes.position;
+  const fIdx = [], fXs = [];
+  for (let v = 0; v < floodPos.count; v++) { fIdx.push(v); fXs.push(floodPos.getX(v)); }
+  g.floodMap = { indices: fIdx, xs: fXs };
+  g.flood = new THREE.Mesh(floodGeo, new THREE.MeshPhysicalMaterial({
+    color: COL.oceanWater, transparent: true, opacity: 0, roughness: 0.25,
+    side: THREE.DoubleSide,
+  }));
   scene.add(g.flood);
 
   // Observation markers + DART buoy
@@ -339,6 +348,11 @@ export function buildGeology(scene) {
   scene.add(g.labelGroup);
   g.labelGroup.add(g.arrowLabel);
 
+  const surf = g.ovpMap.indices.map((vi, k) => {
+    const x = g.ovpMap.xs[k];
+    return { vi, x, z: g.ovp.geometry.attributes.position.getZ(vi) };
+  });
+  g.ovpSurface = surf; // top-surface vertices, reused to anchor buildings
   g.ovp.userData.infoKey = 'okhotsk';
   g.wedge.userData.infoKey = 'wedge';
   g.asth.userData.infoKey = 'asth';
